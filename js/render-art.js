@@ -339,6 +339,93 @@ export function drawWorld(ctx, t, sky) {
   if (sky) { ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H); }
 }
 
+// ———— 工坊的小动静（点了之后动得更明显） ————
+export function drawWorkshops(ctx, t, active, left) {
+  WORKSHOPS.forEach((b, i) => {
+    const a = active === i ? Math.max(0, Math.min(1, left, (4 - left) * 3)) : 0;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (i === 0) wsPrinter(ctx, b, t, a, left);
+    else if (i === 1) wsPaper(ctx, b, t, a);
+    else if (i === 2) wsBamboo(ctx, b, t, a);
+    else wsStore(ctx, b, t, a);
+    if (a > 0) { // 点亮的工坊：一圈暖色描边
+      ctx.globalAlpha = 0.7 * a; ctx.strokeStyle = '#f2c46d'; ctx.lineWidth = 3;
+      roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 9); ctx.stroke();
+    }
+    ctx.restore();
+  });
+}
+function wsPrinter(ctx, b, t, a, left) {
+  // 屋顶右上角的排气口：平时偶尔一缕白气，看的时候连着冒；旁边一盏指示灯
+  const vx = b.x + b.w - 16, vy = b.y + 10;
+  ctx.fillStyle = '#9c9488'; roundRect(ctx, vx - 7, vy - 5, 14, 10, 3); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.3; roundRect(ctx, vx - 7, vy - 5, 14, 10, 3); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
+  const n = a > 0 ? 3 : 1, sp = a > 0 ? 0.9 : 0.35;
+  for (let j = 0; j < n; j++) {
+    const k = (t * sp + j / n) % 1, x = vx + Math.sin((t + j) * 2) * 2, y = vy - 6 - k * 26;
+    ctx.globalAlpha = Math.sin(k * Math.PI) * (a > 0 ? 0.9 : 0.45);
+    ctx.beginPath(); ctx.moveTo(x, y + 8); ctx.quadraticCurveTo(x + 4, y + 4, x, y); ctx.quadraticCurveTo(x - 4, y - 4, x, y - 8); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // 屋檐下的小窗：打印头左右走，竹绿色的零件慢慢长高
+  const wx = b.x + 8, wy = b.y + b.h - 18, ww = 26, wh = 14;
+  ctx.fillStyle = '#eef3e6'; roundRect(ctx, wx, wy, ww, wh, 3); ctx.fill();
+  const grow = a > 0 ? 3 + (1 - Math.min(1, left / 4)) * 7 : 3;
+  ctx.fillStyle = '#8fb26a'; ctx.fillRect(wx + ww / 2 - 4, wy + wh - 1 - grow, 8, grow);
+  const hx = wx + ww / 2 + Math.sin(t * (a > 0 ? 7 : 1.2)) * (a > 0 ? 9 : 3);
+  ctx.strokeStyle = '#7d6a58'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(wx + 2, wy + 3); ctx.lineTo(wx + ww - 2, wy + 3); ctx.stroke();
+  ctx.fillStyle = '#7d6a58'; ctx.fillRect(hx - 2.5, wy + 2, 5, 5);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.3; roundRect(ctx, wx, wy, ww, wh, 3); ctx.stroke();
+}
+function wsPaper(ctx, b, t, a) {
+  // 棚子北边的晾纸绳：三张奶白的竹纸跟着风晃
+  const y0 = b.y - 8, x0 = b.x + 10, x1 = b.x + b.w - 10;
+  ctx.strokeStyle = '#7d6a58'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0, y0 - 10); ctx.lineTo(x0, y0 + 4); ctx.moveTo(x1, y0 - 10); ctx.lineTo(x1, y0 + 4); ctx.stroke();
+  ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x0, y0 - 8); ctx.quadraticCurveTo((x0 + x1) / 2, y0 - 3, x1, y0 - 8); ctx.stroke();
+  const amp = 0.06 + a * 0.32, sp = 1.6 + a * 4;
+  for (let j = 0; j < 3; j++) {
+    const px = x0 + 12 + j * ((x1 - x0 - 24) / 2), py = y0 - 6;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(Math.sin(t * sp + j * 1.3) * amp);
+    ctx.fillStyle = ['#fbf3e2', '#f3ead2', '#f7efdc'][j]; ctx.fillRect(-8, 0, 16, 16);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.strokeRect(-8, 0, 16, 16);
+    ctx.strokeStyle = 'rgba(150,170,110,0.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-5, 6); ctx.lineTo(5, 6); ctx.moveTo(-5, 10); ctx.lineTo(3, 10); ctx.stroke();
+    ctx.restore();
+  }
+}
+function wsBamboo(ctx, b, t, a) {
+  // 西侧靠着一捆竹竿；看的时候最上面一根一下一下地被削，卷起长长的刨花
+  const x = b.x - 14, y = b.y + 6;
+  for (let j = 0; j < 4; j++) {
+    const lift = j === 3 ? Math.abs(Math.sin(t * 5)) * 4 * a : 0;
+    ctx.save(); ctx.translate(x + j * 3, y + j * 2 - lift); ctx.rotate(0.12);
+    ctx.fillStyle = ['#a9c47a', '#9dbb6c', '#b3cc86', '#c3d696'][j]; roundRect(ctx, -3, 0, 6, b.h - 10, 3); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.1; roundRect(ctx, -3, 0, 6, b.h - 10, 3); ctx.stroke();
+    ctx.strokeStyle = 'rgba(92,74,60,0.45)'; ctx.beginPath(); ctx.moveTo(-3, (b.h - 10) * 0.4); ctx.lineTo(3, (b.h - 10) * 0.4); ctx.stroke();
+    ctx.restore();
+  }
+  if (a > 0) {
+    ctx.globalAlpha = a; ctx.strokeStyle = '#d9b77c'; ctx.lineWidth = 2;
+    for (let j = 0; j < 2; j++) {
+      const k = (t * 0.8 + j / 2) % 1, cx = x + 16 + k * 14, cy = y + 8 + j * 14 - k * 8, r = 3 + k * 3;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 1.6); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+function wsStore(ctx, b, t, a) {
+  // 正面的推拉门：看的时候拉开，露出暖色的货架
+  const dw = 30, dh = 14, dx = b.x + b.w / 2 - dw / 2, dy = b.y + b.h - 4;
+  ctx.fillStyle = '#f1d9a8'; roundRect(ctx, dx, dy, dw, dh, 3); ctx.fill();
+  ctx.fillStyle = '#b98f5e'; for (let j = 0; j < 3; j++) ctx.fillRect(dx + 3 + j * 9, dy + 3, 7, 8);
+  ctx.strokeStyle = 'rgba(92,74,60,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(dx + 2, dy + 7); ctx.lineTo(dx + dw - 2, dy + 7); ctx.stroke();
+  const open = a * 0.85;
+  ctx.fillStyle = '#9c7b58'; roundRect(ctx, dx + open * dw, dy, dw * (1 - open) + 0.01, dh, 3); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.3; roundRect(ctx, dx, dy, dw, dh, 3); ctx.stroke();
+  if (open < 0.95) { ctx.beginPath(); ctx.moveTo(dx + open * dw + 4, dy + 4); ctx.lineTo(dx + open * dw + 4, dy + dh - 4); ctx.stroke(); }
+}
+
 function drawBasket(ctx) {
   const { x, y } = BASKET;
   ctx.fillStyle = 'rgba(92,74,60,0.18)'; ell(ctx, x + 3, y + 12, 22, 7); ctx.fill();
