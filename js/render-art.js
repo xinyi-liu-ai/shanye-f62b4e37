@@ -1,5 +1,5 @@
 // 正式画面：代码绘制的绘本风俯视院子。接口与灰盒 render.js 相同。
-import { W, H, HOUSE, DOOR, HOME, SCREEN, CHAIR, STONE, BASKET, GROVE, TREE, STREAM, MEADOW, MUD, GARDEN, BAMBOO } from './world.js';
+import { W, H, HOUSE, DOOR, HOME, SCREEN, CHAIR, STONE, BASKET, GROVE, TREE, STREAM, MUD, GARDEN, BAMBOO, HOTSPRING, STARGAZE, PLAZA, LUNA_HOME, LUNA_POND, KENNEL, PLAY, POND, ORCHARD, WORKSHOPS, ECO, ENTRANCE, MOAT, MOAT_POND, BRIDGES, BOUNDARY, moatPoint } from './world.js';
 
 const INK = '#5c4a3c';
 export const COLORS = {
@@ -21,137 +21,318 @@ function buildBg(scale) {
   const c = document.createElement('canvas');
   c.width = W * scale; c.height = H * scale;
   const g = c.getContext('2d'); g.scale(scale, scale);
-  paintGround(g); paintGarden(g); paintMud(g); paintStream(g); paintStone(g); paintHouseBase(g);
+  paintForest(g); paintRoads(g); paintPlaza(g);
+  paintWater(g); paintNorth(g); paintHomes(g); paintFarm(g); paintWorks(g); paintHouseBase(g);
+  paintLabels(g);
   return c;
 }
+const polyPath = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
 
-function paintGround(g) {
-  const grd = g.createLinearGradient(0, 0, W * 0.3, H);
-  grd.addColorStop(0, '#c4d8a4'); grd.addColorStop(1, '#a9c48a');
-  g.fillStyle = grd; g.fillRect(0, 0, W, H);
-  // 大块的明暗草色（大形状，不是点）
-  const r = rng(7);
-  for (let i = 0; i < 14; i++) {
-    g.fillStyle = i % 2 ? 'rgba(255,250,220,0.10)' : 'rgba(90,120,70,0.07)';
-    ell(g, r() * W, r() * H, 90 + r() * 140, 40 + r() * 70, r() * 3); g.fill();
+function paintForest(g) {
+  // 基地外：成片的山林树冠
+  g.fillStyle = '#7d9f62'; g.fillRect(0, 0, W, H);
+  const r = rng(11);
+  for (let i = 0; i < 260; i++) {
+    const x = r() * W, y = r() * H, rr = 22 + r() * 26;
+    g.fillStyle = ['#6f9658', '#86ac69', '#79a05f', '#93b874'][i % 4];
+    ell(g, x, y, rr, rr * 0.86); g.fill();
   }
-  // 小路：外缘 + 内面
-  const roads = [
-    [[DOOR.x, DOOR.y + 30], [DOOR.x, 470], [640, 790]],
-    [[DOOR.x, 400], [860, 420], [1110, 430]],
-    [[DOOR.x, 400], [400, 470], [250, 580]],
-    [[DOOR.x - 160, 300], [DOOR.x + 160, 300]],
-    [[DOOR.x + 160, 300], [CHAIR.x + 40, CHAIR.y]],
-  ];
-  for (const [w, col] of [[40, '#d9c49c'], [30, '#ecdcba']]) {
-    g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
-    for (const rd of roads) { g.beginPath(); rd.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
+  g.strokeStyle = 'rgba(92,74,60,0.35)'; g.lineWidth = 1.4;
+  const r3 = rng(5);
+  for (let i = 0; i < 120; i++) { const x = r3() * W, y = r3() * H, rr = 22 + r3() * 20; g.beginPath(); g.ellipse(x, y, rr, rr * 0.86, 0, Math.PI * 0.9, Math.PI * 2.05); g.stroke(); }
+  // 基地内的草地
+  g.save(); polyPath(g, BOUNDARY); g.clip();
+  const grd = g.createLinearGradient(0, 0, W * 0.4, H);
+  grd.addColorStop(0, '#c9dcaa'); grd.addColorStop(1, '#aec68e');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  const r2 = rng(7);
+  for (let i = 0; i < 16; i++) {
+    g.fillStyle = i % 2 ? 'rgba(255,250,220,0.10)' : 'rgba(90,120,70,0.07)';
+    ell(g, r2() * W, r2() * H, 90 + r2() * 140, 40 + r2() * 70, r2() * 3); g.fill();
   }
   // 草丛（V 形线）
-  g.strokeStyle = 'rgba(79,122,98,0.45)'; g.lineWidth = 1.6; g.lineCap = 'round';
-  const r2 = rng(19);
-  for (let i = 0; i < 90; i++) {
-    const x = r2() * W, y = r2() * H;
-    if (Math.abs(x - DOOR.x) < 40 || (y < 260 && x > 380 && x < 780) || x > STREAM.x - 20) continue;
+  g.strokeStyle = 'rgba(79,122,98,0.4)'; g.lineWidth = 1.5; g.lineCap = 'round';
+  const r4 = rng(19);
+  for (let i = 0; i < 70; i++) {
+    const x = r4() * W, y = r4() * H;
+    if (Math.hypot(x - PLAZA.x, y - PLAZA.y) < 160 || (y < 240 && x > 470 && x < 810)) continue;
     g.beginPath(); g.moveTo(x - 5, y - 8); g.lineTo(x, y); g.lineTo(x + 5, y - 9); g.moveTo(x, y); g.lineTo(x + 1, y - 11); g.stroke();
   }
-  // 草地上的野花（零星几朵）
-  const flowers = [[200, 690], [300, 560], [120, 600], [90, 420], [380, 720], [860, 560], [1040, 300], [760, 720]];
-  for (const [x, y] of flowers) flower(g, x, y, '#f3d27a');
-  // 屋檐下的木平台
-  g.fillStyle = '#d9b98c'; roundRect(g, HOME.x, HOME.y, HOME.w, HOME.h, 10); g.fill();
-  g.strokeStyle = 'rgba(92,74,60,0.25)'; g.lineWidth = 1.2;
-  for (let x = HOME.x + 24; x < HOME.x + HOME.w; x += 24) { g.beginPath(); g.moveTo(x, HOME.y + 4); g.lineTo(x, HOME.y + HOME.h - 4); g.stroke(); }
-  g.strokeStyle = INK; g.lineWidth = 2; roundRect(g, HOME.x, HOME.y, HOME.w, HOME.h, 10); g.stroke();
+  for (const [x, y] of [[150, 450], [330, 520], [520, 520], [800, 400], [1180, 330], [1100, 470], [760, 560], [180, 230]]) flower(g, x, y, '#f3d27a');
+  g.restore();
+  // 边界：一圈矮竹篱
+  g.strokeStyle = '#b79a6e'; g.lineWidth = 4; polyPath(g, BOUNDARY); g.stroke();
+  g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
 }
 function flower(g, x, y, col) {
   g.fillStyle = col;
   for (let a = 0; a < 5; a++) { const t = a * Math.PI * 2 / 5; ell(g, x + Math.cos(t) * 4, y + Math.sin(t) * 4, 3.4, 2.2, t); g.fill(); }
   g.fillStyle = '#c8913f'; ell(g, x, y, 2, 2); g.fill();
 }
-function paintGarden(g) {
-  for (const b of GARDEN) {
-    g.fillStyle = '#a88763'; roundRect(g, b.x, b.y, b.w, b.h, 8); g.fill();
-    g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
-    for (let row = 0; row < 3; row++) {
-      const y = b.y + 14 + row * 21;
-      g.strokeStyle = 'rgba(92,74,60,0.35)'; g.beginPath(); g.moveTo(b.x + 8, y + 6); g.lineTo(b.x + b.w - 8, y + 6); g.stroke();
-      for (let x = b.x + 16; x < b.x + b.w - 8; x += 20) leafSprout(g, x, y);
-    }
+const ROADS = [
+  [[640, 232], [640, 300]],
+  [[548, 360], [470, 318], [394, 290], [300, 322], [256, 330]],
+  [[566, 334], [500, 292], [466, 268], [420, 200], [360, 130], [300, 96]],
+  [[540, 432], [489, 434], [404, 470], [262, 506]],
+  [[404, 470], [400, 548]],
+  [[716, 330], [790, 300], [846, 290], [900, 210], [990, 112]],
+  [[744, 392], [880, 360], [1010, 334], [1124, 240]],
+  [[738, 440], [860, 470], [940, 488]],
+  [[640, 504], [640, 610], [760, 716], [866, 792]],
+  [[640, 610], [470, 600], [280, 584], [140, 576]],
+  [[720, 515], [810, 566], [880, 610], [880, 720], [1110, 720]],
+  [[640, 610], [560, 682]],
+];
+function paintRoads(g) {
+  for (const [w, col] of [[34, '#d9c49c'], [24, '#ecdcba']]) {
+    g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const rd of ROADS) { g.beginPath(); rd.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
   }
 }
-function leafSprout(g, x, y) {
-  g.fillStyle = '#7fae5d';
-  ell(g, x - 4, y, 5, 2.6, -0.6); g.fill(); ell(g, x + 4, y, 5, 2.6, 0.6); g.fill();
+function paintPlaza(g) {
+  const { x, y, r } = PLAZA;
+  g.fillStyle = '#e4d8bf'; ell(g, x, y, r, r); g.fill();
+  g.strokeStyle = 'rgba(92,74,60,0.22)'; g.lineWidth = 1.2;
+  for (const rr of [r * 0.42, r * 0.72]) { ell(g, x, y, rr, rr); g.stroke(); }
+  for (let a = 0; a < 12; a++) { const t = a * Math.PI / 6; g.beginPath(); g.moveTo(x + Math.cos(t) * r * 0.42, y + Math.sin(t) * r * 0.42); g.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r); g.stroke(); }
+  g.strokeStyle = INK; g.lineWidth = 1.8; ell(g, x, y, r, r); g.stroke();
 }
-function paintMud(g) {
+function waterStroke(g, draw, w) {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = '#d9c49c'; g.lineWidth = w + 8; draw(); g.stroke();
+  g.strokeStyle = INK; g.lineWidth = w + 3; draw(); g.stroke();
+  g.strokeStyle = '#8fbfd8'; g.lineWidth = w; draw(); g.stroke();
+}
+function waterBlob(g, x, y, rx, ry) {
+  g.fillStyle = '#d9c49c'; ell(g, x, y, rx + 5, ry + 5); g.fill();
+  g.fillStyle = '#8fbfd8'; ell(g, x, y, rx, ry); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.35)'; ell(g, x - rx * 0.3, y - ry * 0.35, rx * 0.35, ry * 0.18, -0.2); g.fill();
+}
+function paintWater(g) {
+  const rad = (d) => d * Math.PI / 180;
+  waterStroke(g, () => { g.beginPath(); STREAM.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.arc(PLAZA.x, PLAZA.y, MOAT.r, rad(MOAT.from), rad(MOAT.to), true); }, 22);
+  waterBlob(g, MOAT_POND.x, MOAT_POND.y, MOAT_POND.r, MOAT_POND.r * 0.8);
+  waterBlob(g, POND.x, POND.y, POND.rx, POND.ry);
+  waterBlob(g, LUNA_POND.x, LUNA_POND.y, LUNA_POND.r, LUNA_POND.r * 0.75);
+  // 桥
+  for (const b of BRIDGES) {
+    let ang;
+    const d = Math.hypot(b.x - PLAZA.x, b.y - PLAZA.y);
+    if (Math.abs(d - MOAT.r) < 20) ang = Math.atan2(b.y - PLAZA.y, b.x - PLAZA.x);
+    else { let best = 0, bd = Infinity; for (let i = 1; i < STREAM.length; i++) { const mx = (STREAM[i][0] + STREAM[i - 1][0]) / 2, my = (STREAM[i][1] + STREAM[i - 1][1]) / 2, dd = Math.hypot(mx - b.x, my - b.y); if (dd < bd) { bd = dd; best = i; } }
+      ang = Math.atan2(STREAM[best][1] - STREAM[best - 1][1], STREAM[best][0] - STREAM[best - 1][0]) + Math.PI / 2; }
+    g.save(); g.translate(b.x, b.y); g.rotate(ang);
+    g.fillStyle = 'rgba(92,74,60,0.2)'; roundRect(g, -20, -11, 44, 26, 5); g.fill();
+    g.fillStyle = '#c9a26c'; roundRect(g, -22, -13, 44, 26, 5); g.fill();
+    g.strokeStyle = 'rgba(92,74,60,0.45)'; g.lineWidth = 1.2; for (let i = -14; i <= 14; i += 7) { g.beginPath(); g.moveTo(i, -12); g.lineTo(i, 12); g.stroke(); }
+    g.strokeStyle = INK; g.lineWidth = 1.6; roundRect(g, -22, -13, 44, 26, 5); g.stroke();
+    g.restore();
+  }
+}
+function paintNorth(g) {
+  // 温泉小庭
+  g.fillStyle = '#c3bfb2'; ell(g, HOTSPRING.x, HOTSPRING.y, HOTSPRING.r + 10, HOTSPRING.r + 6); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
+  waterBlob(g, HOTSPRING.x, HOTSPRING.y, HOTSPRING.r, HOTSPRING.r * 0.8);
+  // 观星台：圆形木平台 + 望远镜
+  const s = STARGAZE;
+  g.fillStyle = '#d8b98a'; ell(g, s.x, s.y, s.r, s.r * 0.8); g.fill();
+  g.strokeStyle = 'rgba(92,74,60,0.3)'; g.lineWidth = 1.2; for (let i = -s.r + 12; i < s.r; i += 12) { g.beginPath(); g.moveTo(s.x + i, s.y - Math.sqrt(Math.max(0, s.r * s.r - i * i)) * 0.8 + 3); g.lineTo(s.x + i, s.y + Math.sqrt(Math.max(0, s.r * s.r - i * i)) * 0.8 - 3); g.stroke(); }
+  g.strokeStyle = INK; g.lineWidth = 1.8; ell(g, s.x, s.y, s.r, s.r * 0.8); g.stroke();
+  g.save(); g.translate(s.x + 6, s.y - 4); g.rotate(-0.6);
+  g.fillStyle = '#9fb7c4'; roundRect(g, -4, -16, 9, 26, 3); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke(); g.restore();
+  g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.moveTo(s.x + 6, s.y); g.lineTo(s.x - 2, s.y + 14); g.moveTo(s.x + 6, s.y); g.lineTo(s.x + 14, s.y + 14); g.stroke();
+  // 青石练功坪
+  const st = STONE;
+  g.fillStyle = 'rgba(92,74,60,0.15)'; ell(g, st.x + 6, st.y + 10, 66, 26); g.fill();
+  g.fillStyle = '#c8c5ba';
+  g.beginPath(); g.moveTo(st.x - 62, st.y - 4); g.quadraticCurveTo(st.x - 44, st.y - 30, st.x + 12, st.y - 28);
+  g.quadraticCurveTo(st.x + 64, st.y - 24, st.x + 62, st.y + 4); g.quadraticCurveTo(st.x + 44, st.y + 26, st.x - 12, st.y + 24);
+  g.quadraticCurveTo(st.x - 64, st.y + 18, st.x - 62, st.y - 4); g.closePath(); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke();
+  g.strokeStyle = 'rgba(92,74,60,0.28)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(st.x - 20, st.y - 22); g.lineTo(st.x - 8, st.y - 2); g.lineTo(st.x + 20, st.y + 8); g.moveTo(st.x + 26, st.y - 20); g.lineTo(st.x + 34, st.y - 6); g.stroke();
+}
+function fenceOval(g, x, y, rx, ry) {
+  g.strokeStyle = '#b48d5e'; g.lineWidth = 3; ell(g, x, y, rx, ry); g.stroke();
+  g.fillStyle = '#9b7652';
+  for (let a = 0; a < 18; a++) { const t = a * Math.PI * 2 / 18; roundRect(g, x + Math.cos(t) * rx - 2.5, y + Math.sin(t) * ry - 5, 5, 9, 1.5); g.fill(); }
+}
+function roofHut(g, x, y, w, h, col) {
+  g.fillStyle = 'rgba(92,74,60,0.18)'; roundRect(g, x + 5, y + 7, w, h, 6); g.fill();
+  g.fillStyle = col; roundRect(g, x, y, w, h, 6); g.fill();
+  g.strokeStyle = 'rgba(255,240,215,0.22)'; g.lineWidth = 2; for (let yy = y + 7; yy < y + h - 3; yy += 8) { g.beginPath(); g.moveTo(x + 4, yy); g.lineTo(x + w - 4, yy); g.stroke(); }
+  g.fillStyle = 'rgba(70,52,40,0.35)'; g.fillRect(x, y + h / 2 - 2, w, 4);
+  g.strokeStyle = INK; g.lineWidth = 1.8; roundRect(g, x, y, w, h, 6); g.stroke();
+}
+function paintHomes(g) {
+  // Luna 象居：围栏草场 + 遮阳棚
+  g.fillStyle = 'rgba(160,130,90,0.18)'; ell(g, LUNA_HOME.x, LUNA_HOME.y + 10, 112, 82); g.fill();
+  fenceOval(g, LUNA_HOME.x, LUNA_HOME.y + 10, 112, 82);
+  roofHut(g, LUNA_HOME.x - 92, LUNA_HOME.y - 50, 60, 40, '#a8825e');
+  // Momo 熊猫居：竹亭
+  roofHut(g, CHAIR.x + 34, CHAIR.y - 52, 64, 40, '#8f9a5a');
+  // Niki 羊驼庭院：一片软草地
+  g.fillStyle = 'rgba(214,232,170,0.7)'; ell(g, 1068, 292, 110, 74, -0.5); g.fill();
+  g.strokeStyle = 'rgba(92,74,60,0.3)'; g.lineWidth = 1.4; ell(g, 1068, 292, 110, 74, -0.5); g.stroke();
+  // Tony 野猪坡地
+  g.fillStyle = 'rgba(190,160,110,0.35)'; ell(g, MUD.x, MUD.y, MUD.rx + 34, MUD.ry + 24, -0.1); g.fill();
   g.fillStyle = '#9c7a58'; ell(g, MUD.x, MUD.y, MUD.rx, MUD.ry, -0.1); g.fill();
   g.fillStyle = '#8b6b4c'; ell(g, MUD.x + 10, MUD.y + 6, MUD.rx * 0.7, MUD.ry * 0.6, -0.1); g.fill();
   g.fillStyle = 'rgba(200,225,240,0.45)'; ell(g, MUD.x - 30, MUD.y - 14, 26, 9, -0.2); g.fill();
   g.strokeStyle = INK; g.lineWidth = 1.5; ell(g, MUD.x, MUD.y, MUD.rx, MUD.ry, -0.1); g.stroke();
+  // Coco 前檐区：小木屋
+  const k = KENNEL;
+  g.fillStyle = 'rgba(92,74,60,0.18)'; roundRect(g, k.x + 5, k.y + 6, k.w, k.h, 6); g.fill();
+  g.fillStyle = '#e3cfa6'; roundRect(g, k.x, k.y + 14, k.w, k.h - 14, 4); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke();
+  g.fillStyle = '#9b7652'; g.beginPath(); g.moveTo(k.x - 6, k.y + 18); g.lineTo(k.x + k.w / 2, k.y - 6); g.lineTo(k.x + k.w + 6, k.y + 18); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#8a6a4c'; roundRect(g, k.x + k.w / 2 - 9, k.y + k.h - 18, 18, 18, 8); g.fill();
+  // 公共丰容活动区：攀爬架和平衡木
+  g.fillStyle = 'rgba(214,190,140,0.5)'; roundRect(g, PLAY.x - 70, PLAY.y - 34, 140, 66, 22); g.fill();
+  g.strokeStyle = '#9b7652'; g.lineWidth = 4; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(PLAY.x - 54, PLAY.y + 16); g.lineTo(PLAY.x - 34, PLAY.y - 22); g.lineTo(PLAY.x - 14, PLAY.y + 16); g.moveTo(PLAY.x - 46, PLAY.y); g.lineTo(PLAY.x - 22, PLAY.y); g.stroke();
+  g.beginPath(); g.moveTo(PLAY.x + 4, PLAY.y + 6); g.lineTo(PLAY.x + 58, PLAY.y - 10); g.stroke();
+  g.lineWidth = 2; g.beginPath(); g.moveTo(PLAY.x + 10, PLAY.y + 4); g.lineTo(PLAY.x + 10, PLAY.y + 16); g.moveTo(PLAY.x + 52, PLAY.y - 8); g.lineTo(PLAY.x + 52, PLAY.y + 4); g.stroke();
 }
-function paintStream(g) {
-  g.fillStyle = '#8fbfd8';
-  g.beginPath(); g.moveTo(STREAM.x + 6, 0);
-  for (let y = 0; y <= H; y += 40) g.lineTo(STREAM.x + Math.sin(y / 70) * 8, y);
-  for (let y = H; y >= 0; y -= 40) g.lineTo(STREAM.x + STREAM.w + Math.sin(y / 60 + 1) * 8, y);
-  g.closePath(); g.fill();
-  g.strokeStyle = '#d9c49c'; g.lineWidth = 6; g.stroke();
-  g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
-  // 河石
-  for (const [x, y, r] of [[STREAM.x - 8, 120, 10], [STREAM.x + STREAM.w + 6, 300, 12], [STREAM.x - 6, 560, 9], [STREAM.x + STREAM.w + 4, 700, 11]]) {
-    g.fillStyle = '#c9c4b8'; ell(g, x, y, r * 1.3, r); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+function paintFarm(g) {
+  for (const b of GARDEN) {
+    if (b.kind === 'veg' || b.kind === 'herb') {
+      g.fillStyle = '#a88763'; roundRect(g, b.x, b.y, b.w, b.h, 8); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
+      for (let y = b.y + 14; y < b.y + b.h - 6; y += 20) {
+        g.strokeStyle = 'rgba(92,74,60,0.35)'; g.beginPath(); g.moveTo(b.x + 8, y + 6); g.lineTo(b.x + b.w - 8, y + 6); g.stroke();
+        for (let x = b.x + 16; x < b.x + b.w - 8; x += 20) leafSprout(g, x, y, b.kind === 'herb' ? '#9db878' : '#7fae5d');
+      }
+    } else if (b.kind === 'trellis') {
+      g.fillStyle = '#b7cf8f'; roundRect(g, b.x, b.y, b.w, b.h, 6); g.fill();
+      g.strokeStyle = '#a07a52'; g.lineWidth = 3; for (let x = b.x + 10; x < b.x + b.w; x += 24) { g.beginPath(); g.moveTo(x, b.y + 4); g.lineTo(x, b.y + b.h - 4); g.stroke(); }
+      for (let y = b.y + 12; y < b.y + b.h; y += 24) { g.beginPath(); g.moveTo(b.x + 4, y); g.lineTo(b.x + b.w - 4, y); g.stroke(); }
+      for (const [dx, dy] of [[22, 30], [70, 20], [46, 58], [94, 62]]) { g.fillStyle = '#e8c062'; ell(g, b.x + dx, b.y + dy, 6, 8); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); }
+      g.strokeStyle = INK; g.lineWidth = 1.5; roundRect(g, b.x, b.y, b.w, b.h, 6); g.stroke();
+    } else if (b.kind === 'glass') {
+      for (let i = 0; i < 3; i++) { const x = b.x + i * (b.w / 3); g.fillStyle = '#d6e6ea'; roundRect(g, x + 2, b.y, b.w / 3 - 4, b.h, 10); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke();
+        g.strokeStyle = 'rgba(92,74,60,0.3)'; g.lineWidth = 1; for (let y = b.y + 9; y < b.y + b.h; y += 9) { g.beginPath(); g.moveTo(x + 6, y); g.lineTo(x + b.w / 3 - 6, y); g.stroke(); } }
+    } else if (b.kind === 'compost') {
+      for (let i = 0; i < 3; i++) { const x = b.x + i * (b.w / 3); g.fillStyle = '#b58c5e'; roundRect(g, x + 2, b.y, b.w / 3 - 4, b.h, 4); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke();
+        g.fillStyle = '#7d5e44'; roundRect(g, x + 6, b.y + 6, b.w / 3 - 12, b.h - 12, 3); g.fill(); }
+    }
+  }
+  // 果木林
+  for (const [x, y] of ORCHARD) {
+    g.fillStyle = 'rgba(92,74,60,0.18)'; ell(g, x + 6, y + 12, 22, 8); g.fill();
+    g.fillStyle = '#8a6a4c'; g.fillRect(x - 3, y, 6, 12);
+    g.fillStyle = '#7fa463'; ell(g, x, y - 8, 22, 18); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke();
+    g.fillStyle = 'rgba(200,225,160,0.45)'; ell(g, x - 6, y - 13, 10, 7); g.fill();
+    for (const [dx, dy] of [[-8, -4], [7, -12], [10, 0]]) { g.fillStyle = '#e8b45c'; ell(g, x + dx, y - 8 + dy, 3.6, 3.6); g.fill(); }
   }
 }
-function paintStone(g) {
-  g.fillStyle = 'rgba(92,74,60,0.15)'; ell(g, STONE.x + 6, STONE.y + 10, 46, 20); g.fill();
-  g.fillStyle = '#c3c1b6';
-  g.beginPath(); g.moveTo(STONE.x - 44, STONE.y - 6); g.quadraticCurveTo(STONE.x - 30, STONE.y - 26, STONE.x + 10, STONE.y - 24);
-  g.quadraticCurveTo(STONE.x + 46, STONE.y - 20, STONE.x + 44, STONE.y + 4); g.quadraticCurveTo(STONE.x + 30, STONE.y + 22, STONE.x - 10, STONE.y + 20);
-  g.quadraticCurveTo(STONE.x - 46, STONE.y + 16, STONE.x - 44, STONE.y - 6); g.closePath(); g.fill();
-  g.strokeStyle = INK; g.lineWidth = 1.8; g.stroke();
-  g.strokeStyle = 'rgba(92,74,60,0.3)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(STONE.x - 10, STONE.y - 18); g.lineTo(STONE.x - 2, STONE.y - 2); g.lineTo(STONE.x + 14, STONE.y + 6); g.stroke();
+function leafSprout(g, x, y, col = '#7fae5d') {
+  g.fillStyle = col;
+  ell(g, x - 4, y, 5, 2.6, -0.6); g.fill(); ell(g, x + 4, y, 5, 2.6, 0.6); g.fill();
+}
+function paintWorks(g) {
+  const cols = ['#8e8578', '#a1906f', '#9b8a6a', '#8a8072'];
+  WORKSHOPS.forEach((b, i) => roofHut(g, b.x, b.y, b.w, b.h, cols[i % cols.length]));
+  // 生态处理区：围起来的分级湿地
+  const e = ECO;
+  g.fillStyle = '#c9b48e'; roundRect(g, e.x, e.y, e.w, e.h, 8); g.fill();
+  g.strokeStyle = '#9b7652'; g.lineWidth = 4; roundRect(g, e.x, e.y, e.w, e.h, 8); g.stroke();
+  g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+  const cw = (e.w - 24) / 2, chh = (e.h - 34) / 2;
+  for (let i = 0; i < 4; i++) {
+    const x = e.x + 8 + (i % 2) * (cw + 8), y = e.y + 26 + Math.floor(i / 2) * (chh + 6);
+    g.fillStyle = i < 2 ? '#9cc4c8' : '#a9cc8a'; roundRect(g, x, y, cw, chh, 5); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+    g.strokeStyle = i < 2 ? 'rgba(255,255,255,0.6)' : '#6f9658'; g.lineWidth = 1.4;
+    for (let k = 0; k < 3; k++) { const yy = y + 6 + k * (chh - 10) / 2; g.beginPath(); g.moveTo(x + 6, yy); g.quadraticCurveTo(x + cw / 2, yy + 4, x + cw - 6, yy); g.stroke(); }
+  }
+  // 入口：两根门柱
+  const n = ENTRANCE;
+  for (const dx of [-34, 34]) { g.fillStyle = '#9b7652'; roundRect(g, n.x + dx - 6, n.y - 26, 12, 24, 3); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke(); }
 }
 function paintHouseBase(g) {
   const { x, y, w, h } = HOUSE;
+  // 屋檐下的木平台
+  g.fillStyle = '#d9b98c'; roundRect(g, HOME.x, HOME.y, HOME.w, HOME.h, 10); g.fill();
+  g.strokeStyle = 'rgba(92,74,60,0.25)'; g.lineWidth = 1.2;
+  for (let px = HOME.x + 24; px < HOME.x + HOME.w; px += 24) { g.beginPath(); g.moveTo(px, HOME.y + 4); g.lineTo(px, HOME.y + HOME.h - 4); g.stroke(); }
+  g.strokeStyle = INK; g.lineWidth = 2; roundRect(g, HOME.x, HOME.y, HOME.w, HOME.h, 10); g.stroke();
   g.fillStyle = 'rgba(92,74,60,0.18)'; roundRect(g, x + 10, y + 16, w, h, 10); g.fill();
-  // 前墙（竹木）
-  const wallTop = y + 96;
-  g.fillStyle = '#dcc39a'; g.fillRect(x, wallTop, w, h - 96);
+  const wallTop = y + 90;
+  g.fillStyle = '#dcc39a'; g.fillRect(x, wallTop, w, h - 90);
   g.strokeStyle = 'rgba(92,74,60,0.25)'; g.lineWidth = 1.2;
   for (let i = x + 12; i < x + w; i += 12) { g.beginPath(); g.moveTo(i, wallTop); g.lineTo(i, y + h); g.stroke(); }
-  // 落地窗（暖光）
-  for (const wx of [x + 26, x + w - 106]) {
-    g.fillStyle = '#f7e3b0'; roundRect(g, wx, wallTop + 12, 80, h - 96 - 16, 4); g.fill();
+  for (const wx of [x + 16, x + w - 76]) {
+    g.fillStyle = '#f7e3b0'; roundRect(g, wx, wallTop + 10, 60, h - 90 - 14, 4); g.fill();
     g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
-    g.strokeStyle = 'rgba(92,74,60,0.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(wx + 40, wallTop + 12); g.lineTo(wx + 40, y + h - 4); g.stroke();
+    g.strokeStyle = 'rgba(92,74,60,0.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(wx + 30, wallTop + 10); g.lineTo(wx + 30, y + h - 4); g.stroke();
   }
-  // 门
-  g.fillStyle = '#9b7652'; roundRect(g, DOOR.x - 22, y + h - 54, 44, 54, 6); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
-  g.fillStyle = '#e8c062'; ell(g, DOOR.x + 12, y + h - 26, 2.6, 2.6); g.fill();
-  g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x, wallTop, w, h - 96);
-  // 屋顶（俯视）
-  g.fillStyle = '#8a6a50'; roundRect(g, x - 16, y - 10, w + 32, 112, 12); g.fill();
+  g.fillStyle = '#9b7652'; roundRect(g, DOOR.x - 20, y + h - 44, 40, 44, 6); g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+  g.fillStyle = '#e8c062'; ell(g, DOOR.x + 11, y + h - 22, 2.6, 2.6); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(x, wallTop, w, h - 90);
+  g.fillStyle = '#8a6a50'; roundRect(g, x - 16, y - 10, w + 32, 106, 12); g.fill();
   g.strokeStyle = 'rgba(255,240,215,0.18)'; g.lineWidth = 3;
-  for (let ry = y + 4; ry < y + 98; ry += 12) { g.beginPath(); g.moveTo(x - 10, ry); g.lineTo(x + w + 10, ry); g.stroke(); }
-  g.fillStyle = '#6f5440'; g.fillRect(x - 16, y + 42, w + 32, 8);
-  g.strokeStyle = INK; g.lineWidth = 2.2; roundRect(g, x - 16, y - 10, w + 32, 112, 12); g.stroke();
+  for (let ry = y + 4; ry < y + 92; ry += 12) { g.beginPath(); g.moveTo(x - 10, ry); g.lineTo(x + w + 10, ry); g.stroke(); }
+  g.fillStyle = '#6f5440'; g.fillRect(x - 16, y + 40, w + 32, 8);
+  g.strokeStyle = INK; g.lineWidth = 2.2; roundRect(g, x - 16, y - 10, w + 32, 106, 12); g.stroke();
   // 屋檐下的风铃
-  g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.moveTo(DOOR.x + 90, y + 102); g.lineTo(DOOR.x + 90, y + 116); g.stroke();
-  g.fillStyle = '#9fc6d6'; g.beginPath(); g.moveTo(DOOR.x + 84, y + 122); g.quadraticCurveTo(DOOR.x + 90, y + 110, DOOR.x + 96, y + 122); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = INK; g.lineWidth = 1.2; g.beginPath(); g.moveTo(DOOR.x + 90, y + 96); g.lineTo(DOOR.x + 90, y + 110); g.stroke();
+  g.fillStyle = '#9fc6d6'; g.beginPath(); g.moveTo(DOOR.x + 84, y + 116); g.quadraticCurveTo(DOOR.x + 90, y + 104, DOOR.x + 96, y + 116); g.closePath(); g.fill(); g.stroke();
+}
+// 地名牌：照总平面图上的分区名
+const LABELS = [
+  ['主屋', HOUSE.x + HOUSE.w / 2, HOUSE.y + 26], ['温泉小庭', HOTSPRING.x, HOTSPRING.y + 50], ['观星台', STARGAZE.x, STARGAZE.y + 50],
+  ['青石练功坪', STONE.x, STONE.y + 40], ['静竹林', 880, 128], ['中央庭院', PLAZA.x, PLAZA.y + 82],
+  ['Luna 象居', LUNA_HOME.x, LUNA_HOME.y - 82], ['Momo 熊猫居', CHAIR.x + 66, CHAIR.y - 64], ['Niki 羊驼庭院', 1082, 382],
+  ['Tony 野猪坡地', MUD.x, MUD.y - 58], ['Coco 前檐区', KENNEL.x + KENNEL.w / 2, KENNEL.y + KENNEL.h + 16], ['公共丰容区', PLAY.x, PLAY.y + 46],
+  ['果木林', 486, 640], ['山泉蓄水池', POND.x, POND.y + 2], ['生态处理区', ECO.x + ECO.w / 2, ECO.y + 13], ['入口', ENTRANCE.x, ENTRANCE.y - 8],
+];
+function plaque(g, text, x, y) {
+  g.font = 'bold 12px "PingFang SC","Microsoft YaHei",sans-serif';
+  const w = g.measureText(text).width + 14;
+  g.fillStyle = 'rgba(255,250,240,0.86)'; roundRect(g, x - w / 2, y - 9, w, 18, 6); g.fill();
+  g.strokeStyle = 'rgba(92,74,60,0.55)'; g.lineWidth = 1; g.stroke();
+  g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y + 0.5);
+}
+function paintLabels(g) {
+  for (const [t, x, y] of LABELS) plaque(g, t, x, y);
+  for (const b of GARDEN) plaque(g, b.name, b.x + b.w / 2, b.y + b.h + 12);
+  for (const b of WORKSHOPS) plaque(g, b.name, b.x + b.w / 2, b.y + b.h / 2);
 }
 
 // ———— 动态层 ————
+let ripplePts = null;
+function ripples() {
+  if (ripplePts) return ripplePts;
+  ripplePts = [];
+  for (let i = 1; i < STREAM.length; i++) for (let k = 0; k < 2; k++) { const t = (k + 0.5) / 2; ripplePts.push([STREAM[i - 1][0] + (STREAM[i][0] - STREAM[i - 1][0]) * t, STREAM[i - 1][1] + (STREAM[i][1] - STREAM[i - 1][1]) * t]); }
+  for (let d = MOAT.from - 10; d > MOAT.to; d -= 16) { const p = moatPoint(d); ripplePts.push([p.x, p.y]); }
+  return ripplePts;
+}
+// 竖屏时地图上下露出的空白：铺一片可无缝平铺的山林树冠
+let surround = null;
+export function drawSurround(ctx, x0, y0, x1, y1) {
+  if (!surround) {
+    const T = 320, c = document.createElement('canvas'); c.width = c.height = T;
+    const g = c.getContext('2d');
+    g.fillStyle = '#7d9f62'; g.fillRect(0, 0, T, T);
+    const r = rng(23), cols = ['#6f9658', '#86ac69', '#79a05f', '#93b874'];
+    for (let i = 0; i < 40; i++) {
+      const x = r() * T, y = r() * T, rr = 22 + r() * 26;
+      g.fillStyle = cols[i % 4];
+      for (const dx of [-T, 0, T]) for (const dy of [-T, 0, T]) { ell(g, x + dx, y + dy, rr, rr * 0.86); g.fill(); }
+    }
+    surround = ctx.createPattern(c, 'repeat');
+  }
+  ctx.fillStyle = surround; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+}
+
 export function drawWorld(ctx, t, sky) {
   const scale = Math.min(2, Math.max(1, (ctx.getTransform().a || 1)));
   if (!bg || bgScale !== scale) { bg = buildBg(scale); bgScale = scale; }
   ctx.drawImage(bg, 0, 0, W, H);
-  // 溪水波纹
-  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
-  for (let i = 0; i < 9; i++) {
-    const y = ((i * 97 + t * 30) % (H + 40)) - 20, x = STREAM.x + 14 + (i * 23) % (STREAM.w - 28);
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 6, y + 5, x + 12, y); ctx.stroke();
-  }
+  // 水波和温泉的热气
+  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+  ripples().forEach(([x, y], i) => { const k = (t * 0.6 + i * 0.37) % 1; const dx = -6 + k * 12; ctx.globalAlpha = Math.sin(k * Math.PI); ctx.beginPath(); ctx.moveTo(x + dx - 5, y); ctx.quadraticCurveTo(x + dx, y + 3, x + dx + 5, y); ctx.stroke(); });
+  ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) { const k = (t * 0.35 + i / 3) % 1, x = HOTSPRING.x - 14 + i * 14, y = HOTSPRING.y - 6 - k * 34; ctx.globalAlpha = Math.sin(k * Math.PI) * 0.8;
+    ctx.beginPath(); ctx.moveTo(x, y + 10); ctx.quadraticCurveTo(x + 5, y + 5, x, y); ctx.quadraticCurveTo(x - 5, y - 5, x, y - 10); ctx.stroke(); }
   ctx.restore();
   drawBasket(ctx); drawChair(ctx); drawScreen(ctx, t);
   drawBamboo(ctx, t); drawTree(ctx, t);

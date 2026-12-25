@@ -1,5 +1,6 @@
 import { createState, available, act, ACTIONS, MEMBERS, DAY_SLOTS, WORK_NEEDED, slotTime, ending, unattended, validSave } from './rules.js';
-import { W, H, DOOR, HOME, SCREEN, GROVE, MEADOW, ANCHORS, dist, inRect, findPath, isBlocked } from './world.js';
+import { W, H, DOOR, HOME, HOUSE, SCREEN, GROVE, MEADOW, ANCHORS, dist, inRect, findPath, isBlocked } from './world.js';
+const INTRO_FROM = { x: 560, y: 330 }; // 开场 Luna 从中央庭院走来
 import { createRain, rainOptions, rainAct, rainUpdate, homeCount, RAIN_SECONDS, COAX_SECONDS, SPEED } from './rain.js';
 import * as R from './render-art.js';
 import * as A from './audio.js';
@@ -174,7 +175,7 @@ function startIntro() {
     <button class="btn small intro-skipbtn" data-act="skip">跳过开场</button>`;
   ui.querySelector('[data-act="skip"]').onclick = (ev) => { ev.stopPropagation(); endIntro(); };
   scene = 'intro'; introT = 0; introIdx = -1; introChimed = false; introLastTap = 0;
-  E.luna.x = 900; E.luna.y = 420;
+  E.luna.x = INTRO_FROM.x; E.luna.y = INTRO_FROM.y;
   updateCam(0, true);
 }
 function advanceIntro() {
@@ -196,8 +197,8 @@ function updateIntro(dt) {
   const sk = ui.querySelector('.intro-skip');
   if (sk) sk.classList.toggle('show', introT > 1.2);
   // Luna 走到窗下
-  const tx = DOOR.x + 120, ty = 250, l = E.luna;
-  if (introT < 2.8) { const k = introT / 2.8; l.x = 900 + (tx - 900) * k; l.y = 420 + (ty - 420) * k; } else { l.x = tx; l.y = ty; }
+  const tx = DOOR.x + 110, ty = DOOR.y + 48, l = E.luna;
+  if (introT < 2.8) { const k = introT / 2.8; l.x = INTRO_FROM.x + (tx - INTRO_FROM.x) * k; l.y = INTRO_FROM.y + (ty - INTRO_FROM.y) * k; } else { l.x = tx; l.y = ty; }
   if (introT >= 2.8 && !introChimed) { introChimed = true; A.chime(); }
 }
 function endIntro() {
@@ -595,6 +596,8 @@ function draw() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#e4d6b8'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(s * dpr, 0, 0, s * dpr, ox * dpr, oy * dpr);
+  const vx0 = -ox / s, vy0 = -oy / s, vx1 = (canvas.width / dpr - ox) / s, vy1 = (canvas.height / dpr - oy) / s;
+  if (vx0 < 0 || vy0 < 0 || vx1 > W || vy1 > H) R.drawSurround(ctx, vx0 - 2, vy0 - 2, vx1 + 2, vy1 + 2);
   if (scene === 'title' || !E) { R.drawWorld(ctx, clock, 'rgba(246,236,216,0.35)'); return; }
   R.drawWorld(ctx, clock, null);
   const night = (scene === 'rain' || scene === 'ending') && Rn;
@@ -637,8 +640,9 @@ function draw() {
   for (const f of fx) R.drawIcon(ctx, { trunk: 'heart', sparkle: 'sparkle', apple: 'apple', comb: 'comb', stick: 'stick', sun: 'sun', laptop: 'laptop', hug: 'heart', bell: 'bell' }[f.kind], f.x + 18, f.y - 30 - (1.4 - f.t) * 10, 1.3);
   // 天色
   const sky = skyTint();
-  if (sky) { ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H); }
-  if (scene === 'rain' || scene === 'evening' || night) drawRain();
+  const bx0 = Math.min(0, vx0 - 2), by0 = Math.min(0, vy0 - 2), bx1 = Math.max(W, vx1 + 2), by1 = Math.max(H, vy1 + 2);
+  if (sky) { ctx.fillStyle = sky; ctx.fillRect(bx0, by0, bx1 - bx0, by1 - by0); }
+  if (scene === 'rain' || scene === 'evening' || night) drawRain(by0 < 0 || by1 > H);
   if (night) { ctx.fillStyle = scene === 'ending' ? 'rgba(255,214,140,0.38)' : 'rgba(255,214,140,0.28)'; ctx.fillRect(HOME.x, HOME.y, HOME.w, HOME.h); }
   if (scene === 'intro') drawIntro();
   // 屏幕空间：台词与 HUD
@@ -660,7 +664,7 @@ function drawLine(v, l) {
   ctx.restore();
 }
 let drops = Array.from({ length: 140 }, (_, i) => ({ x: (i * 97) % W, y: (i * 53) % H, l: 10 + (i % 7) * 2 }));
-function drawRain() {
+function drawRain(bands) {
   const k = scene === 'evening' ? Math.min(1, eveningT / 2.6) * 0.5 : 0.5 + Math.min(0.5, Rn.t / RAIN_SECONDS);
   ctx.save(); ctx.strokeStyle = `rgba(220,232,245,${0.5 * k})`; ctx.lineWidth = 1.5;
   const n = Math.floor(drops.length * k);
@@ -668,19 +672,21 @@ function drawRain() {
   for (let i = 0; i < n; i++) {
     const d = drops[i]; d.y += 14; d.x -= 3; if (d.y > H) { d.y = -20; d.x = (d.x + 413) % W; } if (d.x < 0) d.x += W;
     ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3, d.y + d.l);
+    // 竖屏时地图上下的山林也下雨
+    if (bands) { ctx.moveTo(d.x, d.y - H); ctx.lineTo(d.x - 3, d.y - H + d.l); ctx.moveTo(d.x, d.y + H); ctx.lineTo(d.x - 3, d.y + H + d.l); }
   }
   ctx.stroke();
   ctx.restore();
 }
 function drawIntro() {
   // 清晨：Luna 在窗下碰风铃，屋里的 Vivi 嘟囔
-  if (introT > 2.8 && introT < 5.8) R.drawEmote(ctx, DOOR.x + 90, 190, 'bell', 1);
+  if (introT > 2.8 && introT < 5.8) R.drawEmote(ctx, DOOR.x + 90, DOOR.y - 44, 'bell', 1);
   if (introT > 5.6 && introT < 8.8) {
     ctx.save(); ctx.font = '18px "PingFang SC","Microsoft YaHei",sans-serif';
     const t = '象宝……现在才几点啊……'; const w = ctx.measureText(t).width + 28;
     ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = R.COLORS.ink; ctx.lineWidth = 1.5;
-    R.roundRect(ctx, DOOR.x - w / 2, 70, w, 36, 14); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = R.COLORS.ink; ctx.textBaseline = 'middle'; ctx.fillText(t, DOOR.x - w / 2 + 14, 88); ctx.restore();
+    R.roundRect(ctx, DOOR.x - w / 2, HOUSE.y + 8, w, 36, 14); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = R.COLORS.ink; ctx.textBaseline = 'middle'; ctx.fillText(t, DOOR.x - w / 2 + 14, HOUSE.y + 26); ctx.restore();
   }
 }
 // 竖屏时镜头外的家人：在屏幕边缘画一个小头像，点它就走过去

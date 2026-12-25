@@ -1,40 +1,72 @@
-// 院子的布局与寻路。坐标是逻辑像素，地图 1280×800，北在上。
+// 山居的布局与寻路。坐标是逻辑像素，地图 1280×800，北在上。
 export const W = 1280, H = 800;
 export const CELL = 20;
 
-export const HOUSE = { x: 430, y: 40, w: 300, h: 170 };          // 主屋（实体）
-export const DOOR = { x: 580, y: 236 };                           // 主屋门口（工作、等傍晚）
-export const HOME = { x: 400, y: 214, w: 360, h: 74 };            // 屋檐下：算“到家”
-export const SCREEN = { x: 770, y: 120 };                         // 书房窗外的交互屏
-export const CHAIR = { x: 800, y: 300 };                          // Vivi 的竹椅
-export const STONE = { x: 330, y: 230 };                          // 青石板
-export const BASKET = { x: 450, y: 330 };                         // 苹果筐
-export const GROVE = { x: 150, y: 210 };                          // 竹林空地（Momo 生闷气时去）
-export const TREE = { x: 1010, y: 170, r: 34 };                   // 老树
-export const STREAM = { x: 1150, w: 70 };                         // 溪水（竖向）
-export const MEADOW = [{ x: 230, y: 620 }, { x: 110, y: 470 }];   // Niki 的两处站位
-export const MUD = { x: 950, y: 650, rx: 90, ry: 55 };            // 泥坑
-export const GARDEN = [{ x: 520, y: 520, w: 110, h: 70 }, { x: 660, y: 520, w: 110, h: 70 }];
-export const BAMBOO = [
-  { x: 30, y: 40, w: 90, h: 140 }, { x: 160, y: 30, w: 150, h: 80 },
-  { x: 30, y: 270, w: 80, h: 110 }, { x: 220, y: 280, w: 60, h: 60 },
+// 布局照作者的《Vivi 山居修行基地 · 总平面图》（source/estate-plan.webp）：
+// 北面最高处是主人居静修区，中间是古树和中央庭院，四周是家人的内宅，南坡种植，东南是工坊和生态处理区，入口在东南。
+export const HOUSE = { x: 530, y: 30, w: 220, h: 136 };          // 主屋（实体）
+export const DOOR = { x: 640, y: 190 };                           // 主屋门口（工作、等傍晚）
+export const HOME = { x: 480, y: 170, w: 320, h: 62 };            // 屋檐下的平台：算“到家”
+export const SCREEN = { x: 792, y: 150 };                         // 书房外的交互屏
+export const HOTSPRING = { x: 420, y: 96, r: 34 };                // 温泉小庭
+export const STARGAZE = { x: 292, y: 70, r: 42 };                 // 观星台
+export const STONE = { x: 466, y: 268 };                          // 青石练功坪（Morning 晒太阳）
+export const PLAZA = { x: 640, y: 400, r: 104 };                  // 中央共享生命庭院
+export const TREE = { x: 640, y: 388, r: 28 };                    // 古树
+export const CHAIR = { x: 846, y: 282 };                          // Momo 熊猫居里的竹椅
+export const GROVE = { x: 990, y: 96 };                           // 静竹林深处（Momo 生闷气时去）
+export const BASKET = { x: 700, y: 452 };                         // 苹果筐
+export const LUNA_HOME = { x: 236, y: 330 };                      // Luna 象居
+export const LUNA_POND = { x: 170, y: 392, r: 26 };
+export const KENNEL = { x: 214, y: 486, w: 58, h: 44 };           // Coco 前檐区的小屋
+export const PLAY = { x: 400, y: 560 };                           // 公共丰容活动区
+export const MEADOW = [{ x: 1010, y: 330 }, { x: 1124, y: 236 }]; // Niki 羊驼庭院的两处站位
+export const MUD = { x: 966, y: 492, rx: 78, ry: 42 };            // Tony 野猪坡地的泥坑
+export const POND = { x: 612, y: 716, rx: 86, ry: 40 };           // 山泉蓄水池
+export const ORCHARD = [[520, 590], [580, 610], [640, 588], [700, 612], [548, 652], [672, 660]];
+export const GARDEN = [                                            // 南坡农植区（实体）
+  { x: 120, y: 598, w: 150, h: 104, kind: 'veg', name: '菜园' },
+  { x: 296, y: 612, w: 118, h: 86, kind: 'trellis', name: '瓜果棚' },
+  { x: 150, y: 726, w: 120, h: 50, kind: 'herb', name: '草药圃' },
+  { x: 300, y: 724, w: 130, h: 52, kind: 'glass', name: '温室' },
+  { x: 752, y: 640, w: 96, h: 56, kind: 'compost', name: '堆肥缓冲区' },
 ];
+export const WORKSHOPS = [                                         // 东南工坊设备区（实体）
+  { x: 900, y: 574, w: 118, h: 58, name: '3D 打印工坊' },
+  { x: 1040, y: 574, w: 104, h: 54, name: '造纸风干棚' },
+  { x: 900, y: 654, w: 92, h: 48, name: '竹编木工区' },
+  { x: 1012, y: 652, w: 92, h: 52, name: '仓储库' },
+];
+export const ECO = { x: 1118, y: 664, w: 124, h: 112 };           // 生态处理区（最下风）
+export const ENTRANCE = { x: 866, y: 790 };
+export const BAMBOO = [                                            // 竹丛（实体）
+  { x: 806, y: 22, w: 146, h: 96 }, { x: 1032, y: 36, w: 108, h: 118 }, { x: 958, y: 140, w: 64, h: 46 },
+  { x: 60, y: 168, w: 74, h: 110 }, { x: 330, y: 400, w: 60, h: 56 },
+];
+// 溪水：西北山泉流下来，在中央庭院南侧绕半圈，尽头一个小池。桥是能走的缺口。
+export const STREAM = [[150, 0], [216, 108], [326, 198], [398, 296], [458, 398], [519, 470]];
+export const MOAT = { r: 140, w: 24, from: 150, to: 30 };         // 角度：0 为正东，90 为正南
+export const MOAT_POND = { x: 770, y: 478, r: 22 };
+export const BRIDGES = [{ x: 394, y: 290 }, { x: 489, y: 434 }, { x: 640, y: 540 }, { x: 720, y: 515 }];
+// 基地边界（外面是山林，走不进去）
+export const BOUNDARY = [[150, 18], [430, 8], [870, 8], [1160, 40], [1262, 190], [1262, 560], [1250, 792], [150, 792], [36, 640], [26, 300], [70, 110]];
 
 export const ANCHORS = {
-  luna: { x: 1060, y: 430 },
+  luna: { x: LUNA_HOME.x + 20, y: LUNA_HOME.y },
   momo: { x: CHAIR.x, y: CHAIR.y },
   niki: MEADOW[0],
-  coco: { x: 620, y: 300 },
+  coco: { x: 596, y: 252 },
   tony: { x: MUD.x, y: MUD.y },
   morning: { x: STONE.x, y: STONE.y },
-  brownie: { x: BASKET.x + 34, y: BASKET.y + 6 },
+  brownie: { x: BASKET.x + 32, y: BASKET.y - 4 },
 };
 export const HIDE = { momo: GROVE, brownie: { x: TREE.x, y: TREE.y - 10 }, tony: { x: MUD.x + 20, y: MUD.y } };
 export const HOME_SPOTS = {
-  luna: { x: 720, y: 262 }, momo: { x: 660, y: 262 }, niki: { x: 440, y: 262 }, coco: { x: 560, y: 268 },
-  tony: { x: 500, y: 262 }, morning: { x: 430, y: 232 }, brownie: { x: 610, y: 262 }, vivi: { x: 580, y: 250 },
+  luna: { x: 762, y: 206 }, momo: { x: 702, y: 210 }, niki: { x: 518, y: 206 }, coco: { x: 640, y: 214 },
+  tony: { x: 578, y: 210 }, morning: { x: 510, y: 190 }, brownie: { x: 676, y: 214 }, vivi: { x: 640, y: 204 },
 };
 
+export const moatPoint = (deg, r = MOAT.r) => ({ x: PLAZA.x + Math.cos(deg * Math.PI / 180) * r, y: PLAZA.y + Math.sin(deg * Math.PI / 180) * r });
 export const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -50,11 +82,36 @@ function blockRect(r, pad = 0) {
 blockRect(HOUSE, 6);
 BAMBOO.forEach((b) => blockRect(b, 4));
 GARDEN.forEach((g) => blockRect(g, 2));
-blockRect({ x: STREAM.x, y: 0, w: STREAM.w, h: H });
+WORKSHOPS.forEach((b) => blockRect(b, 4));
+blockRect(ECO, 2);
+blockRect(KENNEL, 2);
+function segDist(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+  const t = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / l2));
+  return Math.hypot(p.x - a[0] - t * dx, p.y - a[1] - t * dy);
+}
+function inPoly(p, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > p.y) !== (yj > p.y) && p.x < (xj - xi) * (p.y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+export function inWater(p) {
+  if (BRIDGES.some((b) => Math.hypot(p.x - b.x, p.y - b.y) < 24)) return false;
+  for (let i = 1; i < STREAM.length; i++) if (segDist(p, STREAM[i - 1], STREAM[i]) < 13) return true;
+  const d = Math.hypot(p.x - PLAZA.x, p.y - PLAZA.y);
+  let ang = Math.atan2(p.y - PLAZA.y, p.x - PLAZA.x) * 180 / Math.PI; if (ang < 0) ang += 360;
+  if (Math.abs(d - MOAT.r) < MOAT.w / 2 + 2 && ang >= MOAT.to && ang <= MOAT.from) return true;
+  for (const c of [HOTSPRING, LUNA_POND, MOAT_POND]) if (Math.hypot(p.x - c.x, p.y - c.y) < c.r + 4) return true;
+  if (((p.x - POND.x) / (POND.rx + 4)) ** 2 + ((p.y - POND.y) / (POND.ry + 4)) ** 2 < 1) return true;
+  return false;
+}
 for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
-  const cx = gx * CELL + CELL / 2, cy = gy * CELL + CELL / 2;
-  if (Math.hypot(cx - TREE.x, cy - TREE.y) < TREE.r + 6) blocked[gy * GW + gx] = 1;
-  if (cx < 12 || cy < 12 || cx > W - 12 || cy > H - 12) blocked[gy * GW + gx] = 1;
+  const p = { x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 };
+  if (Math.hypot(p.x - TREE.x, p.y - TREE.y) < TREE.r + 6) blocked[gy * GW + gx] = 1;
+  if (!inPoly(p, BOUNDARY) || inWater(p)) blocked[gy * GW + gx] = 1;
 }
 export const isBlocked = (p) => {
   const gx = Math.floor(p.x / CELL), gy = Math.floor(p.y / CELL);
