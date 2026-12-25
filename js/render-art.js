@@ -350,7 +350,8 @@ export function drawSpots(ctx, t, active, hit, left) {
     ctx.restore();
     if (a > 0) { // 点亮：一圈暖黄描边
       ctx.save(); ctx.globalAlpha = 0.75 * a; ctx.strokeStyle = '#f2c46d'; ctx.lineWidth = 3;
-      if (sp.shape === 'ell') { ell(ctx, b.x + b.w / 2, b.y + b.h / 2, b.w / 2 + 5, b.h / 2 + 5); ctx.stroke(); }
+      if (sp.shape === 'none') { /* 溪水只起波纹，不描边 */ }
+      else if (sp.shape === 'ell') { ell(ctx, b.x + b.w / 2, b.y + b.h / 2, b.w / 2 + 5, b.h / 2 + 5); ctx.stroke(); }
       else { roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 9); ctx.stroke(); }
       ctx.restore();
     }
@@ -423,12 +424,9 @@ const SPOT_FX = {
     ctx.globalAlpha = a; ctx.fillStyle = '#9fc3d6'; ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ell(ctx, x, y, 6, 6); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, 3.4, t * 6, t * 6 + 2); ctx.stroke(); ctx.globalAlpha = 1;
   },
-  grove: (ctx, b, t, a) => { // 竹叶慢慢飘下来
-    ctx.globalAlpha = a; ctx.fillStyle = '#8dbb6a'; ctx.strokeStyle = 'rgba(92,74,60,0.5)'; ctx.lineWidth = 1;
-    for (let j = 0; j < 4; j++) { const k = (t * 0.35 + j / 4) % 1, x = b.x + (j + 0.5) * b.w / 4 + Math.sin(t * 2 + j * 2) * 8, y = b.y + 6 + k * (b.h + 20);
-      ctx.globalAlpha = a * Math.sin(k * Math.PI); ell(ctx, x, y, 6, 2.2, Math.sin(t * 3 + j)); ctx.fill(); ctx.stroke(); }
-    ctx.globalAlpha = 1;
-  },
+  grove: (ctx, b, t, a) => leaves(ctx, b, t, a, '#8dbb6a'),
+  tree: (ctx, b, t, a) => leaves(ctx, b, t, a, '#86ac69'),
+  momo: (ctx, b, t, a) => leaves(ctx, { x: b.x - 10, y: b.y - 20, w: b.w + 20, h: b.h }, t, a, '#8dbb6a'),
   orchard: (ctx, b, t, a, left) => { // 树冠晃一晃，掉下一个果子弹两下
     const x = b.x + b.w / 2, y = b.y + 28, k = Math.max(0, Math.min(1, (4 - left) / 1.4));
     ctx.globalAlpha = a * 0.5; ctx.strokeStyle = '#5f8a4a'; ctx.lineWidth = 2;
@@ -438,6 +436,67 @@ const SPOT_FX = {
     ctx.globalAlpha = 1;
   },
 };
+function leaves(ctx, b, t, a, col) { // 叶子慢慢飘下来
+  ctx.fillStyle = col; ctx.strokeStyle = 'rgba(92,74,60,0.5)'; ctx.lineWidth = 1;
+  for (let j = 0; j < 4; j++) { const k = (t * 0.35 + j / 4) % 1, x = b.x + (j + 0.5) * b.w / 4 + Math.sin(t * 2 + j * 2) * 8, y = b.y + 6 + k * (b.h + 20);
+    ctx.globalAlpha = a * Math.sin(k * Math.PI); ell(ctx, x, y, 6, 2.2, Math.sin(t * 3 + j)); ctx.fill(); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+Object.assign(SPOT_FX, {
+  chime: (ctx, b, t, a) => { // 风铃两边一圈圈“叮”的声波
+    const x = DOOR.x + 90, y = HOUSE.y + 112;
+    ctx.strokeStyle = '#7fb0c6'; ctx.lineWidth = 1.8;
+    for (let j = 0; j < 3; j++) { const k = (t * 1.2 + j / 3) % 1, r = 8 + k * 16; ctx.globalAlpha = a * (1 - k);
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(x, y, r, s < 0 ? Math.PI * 0.8 : -Math.PI * 0.2, s < 0 ? Math.PI * 1.2 : Math.PI * 0.2); ctx.stroke(); } }
+    ctx.globalAlpha = 1;
+  },
+  screen: (ctx, b, t, a) => { // 三个按钮依次亮一圈
+    const { x, y } = SCREEN, pts = [[x - 8, y - 8], [x + 8, y - 8], [x, y + 7]], on = Math.floor(t * 2.5) % 3;
+    ctx.strokeStyle = '#f2c46d'; ctx.lineWidth = 2.2; ctx.globalAlpha = a;
+    ctx.beginPath(); ctx.arc(pts[on][0], pts[on][1], 7.5, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+  },
+  stone: (ctx, b, t, a) => { // 石面上晒出来的热气和一点反光
+    ctx.strokeStyle = 'rgba(255,250,235,0.9)'; ctx.lineWidth = 1.6;
+    for (let j = 0; j < 3; j++) { const k = (t * 0.5 + j / 3) % 1, x = STONE.x - 30 + j * 30, y = STONE.y - 10 - k * 24; ctx.globalAlpha = a * Math.sin(k * Math.PI);
+      ctx.beginPath(); ctx.moveTo(x - 8, y); ctx.quadraticCurveTo(x - 4, y - 4, x, y); ctx.quadraticCurveTo(x + 4, y + 4, x + 8, y); ctx.stroke(); }
+    ctx.globalAlpha = a * (0.6 + 0.4 * Math.sin(t * 5)); ctx.fillStyle = '#fff6d8'; star4(ctx, STONE.x + 34, STONE.y - 14, 6); ctx.fill(); ctx.globalAlpha = 1;
+  },
+  luna: (ctx, b, t, a) => { // 小水塘起波纹，溅起一道水花
+    rings(ctx, LUNA_POND.x, LUNA_POND.y, t, 22, 16, a);
+    const k = (t * 0.8) % 1; ctx.strokeStyle = 'rgba(150,200,230,0.95)'; ctx.lineWidth = 2; ctx.globalAlpha = a * Math.sin(k * Math.PI);
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(LUNA_POND.x, LUNA_POND.y - 4); ctx.quadraticCurveTo(LUNA_POND.x + s * 10, LUNA_POND.y - 18 - k * 10, LUNA_POND.x + s * 18, LUNA_POND.y - 4 - k * 4); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  },
+  niki: (ctx, b, t, a) => { // 软草被风吹得一起往一边倒
+    ctx.strokeStyle = '#7fae5d'; ctx.lineWidth = 2.2;
+    for (let j = 0; j < 9; j++) { const x = 1010 + (j % 3) * 50 + (j > 2 ? 14 : 0), y = 262 + Math.floor(j / 3) * 26, sw = Math.sin(t * 2.6 + j * 0.5) * 5 + 3;
+      ctx.globalAlpha = a; ctx.beginPath(); ctx.moveTo(x, y + 8); ctx.quadraticCurveTo(x + sw * 0.4, y, x + sw, y - 6); ctx.moveTo(x + 4, y + 8); ctx.quadraticCurveTo(x + 4 + sw * 0.4, y + 1, x + 4 + sw, y - 3); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  },
+  tony: (ctx, b, t, a) => { // 泥面上慢慢冒起又散开的泥圈
+    ctx.save(); ctx.strokeStyle = 'rgba(120,88,60,0.9)'; ctx.lineWidth = 1.6;
+    [[-36, -6], [30, 10], [-6, 16]].forEach(([dx, dy], j) => { const k = (t * 0.6 + j / 3) % 1; ctx.globalAlpha = a * (1 - k); ell(ctx, MUD.x + dx, MUD.y + dy, 4 + k * 14, 2 + k * 6); ctx.stroke(); });
+    ctx.restore();
+  },
+  coco: (ctx, b, t, a) => { // 小屋门口飘起几缕白毛
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 2;
+    for (let j = 0; j < 3; j++) { const k = (t * 0.45 + j / 3) % 1, x = KENNEL.x + KENNEL.w / 2 - 12 + j * 12 + Math.sin(t * 2 + j) * 6, y = KENNEL.y + KENNEL.h - 6 - k * 30;
+      ctx.globalAlpha = a * Math.sin(k * Math.PI); ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.quadraticCurveTo(x, y - 4, x + 4, y); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  },
+  gate: (ctx, b, t, a) => { // 门柱上的小灯笼轻轻晃
+    for (const dx of [-34, 34]) {
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(ENTRANCE.x + dx, ENTRANCE.y - 28); ctx.rotate(Math.sin(t * 3 + dx) * 0.25);
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -8); ctx.stroke();
+      ctx.fillStyle = '#f2c46d'; ell(ctx, 0, -14, 6, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+  },
+  water: (ctx, b, t, a) => { // 点到的那一段水起波纹，漂过一片叶子
+    const x = b.x + b.w / 2, y = b.y + b.h / 2; rings(ctx, x, y, t, 16, 10, a);
+    const k = (t * 0.3) % 1; ctx.globalAlpha = a * Math.sin(k * Math.PI); ctx.fillStyle = '#d9b77c'; ctx.strokeStyle = 'rgba(92,74,60,0.6)'; ctx.lineWidth = 1;
+    ell(ctx, x - 12 + k * 24, y - 3 + k * 6, 5, 2.2, 0.6); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+  },
+});
 function watering(ctx, b, t, a) { // 右上角一把浅蓝喷壶，水线落到菜畦上
   const x = b.x + b.w - 10, y = b.y - 4;
   ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(-0.35 + Math.sin(t * 3) * 0.05);

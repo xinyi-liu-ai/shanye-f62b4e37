@@ -68,7 +68,21 @@ export const HOME_SPOTS = {
 
 // 能点的设施（布景互动）：hits 是点击范围，shape 决定被点亮时描边的形状
 const box = (c, rx, ry = rx) => ({ x: c.x - rx, y: c.y - ry, w: rx * 2, h: ry * 2 });
+// 溪水和护院水的点击范围：沿水道每隔一段放一个小方块，桥附近留给走路
+const waterHits = (() => {
+  const pts = [];
+  for (let i = 1; i < STREAM.length; i++) {
+    const [x0, y0] = STREAM[i - 1], [x1, y1] = STREAM[i], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 30));
+    for (let k = 0; k < n; k++) pts.push({ x: x0 + (x1 - x0) * k / n, y: y0 + (y1 - y0) * k / n });
+  }
+  for (let d = MOAT.from; d >= MOAT.to; d -= 12) pts.push({ x: PLAZA.x + Math.cos(d * Math.PI / 180) * MOAT.r, y: PLAZA.y + Math.sin(d * Math.PI / 180) * MOAT.r });
+  return pts.filter((p) => p.y > 14 && BRIDGES.every((b) => Math.hypot(p.x - b.x, p.y - b.y) > 30))
+    .map((p) => ({ x: p.x - 15, y: p.y - 15, w: 30, h: 30 })).concat([box(MOAT_POND, MOAT_POND.r + 4)]);
+})();
 export const SPOTS = [
+  // pri：比主屋的点击范围优先
+  { id: 'chime', name: '风铃', hits: [{ x: DOOR.x + 76, y: HOUSE.y + 88, w: 28, h: 34 }], shape: 'rect', pri: true },
+  { id: 'screen', name: '交互屏', hits: [{ x: SCREEN.x - 24, y: SCREEN.y - 26, w: 48, h: 66 }], shape: 'rect', pri: true },
   ...WORKSHOPS.map((b, i) => ({ id: 'ws' + i, name: b.name, hits: [b], shape: 'rect' })),
   ...GARDEN.map((b) => ({ id: b.kind, name: b.name, hits: [b], shape: 'rect' })),
   { id: 'eco', name: '生态处理区', hits: [ECO], shape: 'rect' },
@@ -77,6 +91,15 @@ export const SPOTS = [
   { id: 'pond', name: '山泉蓄水池', hits: [box(POND, POND.rx, POND.ry)], shape: 'ell' },
   { id: 'play', name: '公共丰容区', hits: [{ x: PLAY.x - 70, y: PLAY.y - 34, w: 140, h: 66 }], shape: 'rect' },
   { id: 'grove', name: '静竹林', hits: BAMBOO.slice(0, 3), shape: 'rect' },
+  { id: 'tree', name: '古树', hits: [{ x: TREE.x - 50, y: TREE.y - 68, w: 100, h: 100 }], shape: 'ell' },
+  { id: 'stone', name: '青石练功坪', hits: [box(STONE, 62, 28)], shape: 'ell' },
+  { id: 'luna', name: 'Luna 象居', hits: [{ x: LUNA_HOME.x - 92, y: LUNA_HOME.y - 50, w: 60, h: 40 }, box(LUNA_POND, LUNA_POND.r + 4)], shape: 'rect' },
+  { id: 'momo', name: 'Momo 熊猫居', hits: [{ x: CHAIR.x + 34, y: CHAIR.y - 52, w: 64, h: 40 }], shape: 'rect' },
+  { id: 'niki', name: 'Niki 羊驼庭院', hits: [box({ x: 1068, y: 292 }, 70, 44), { x: 1032, y: 372, w: 100, h: 20 }], shape: 'ell' },
+  { id: 'tony', name: 'Tony 野猪坡地', hits: [box(MUD, MUD.rx, MUD.ry)], shape: 'ell' },
+  { id: 'coco', name: 'Coco 前檐区', hits: [{ x: KENNEL.x - 6, y: KENNEL.y - 6, w: KENNEL.w + 12, h: KENNEL.h + 6 }], shape: 'rect' },
+  { id: 'gate', name: '入口', hits: [{ x: ENTRANCE.x - 46, y: ENTRANCE.y - 30, w: 92, h: 30 }], shape: 'rect' },
+  { id: 'water', name: '溪水', hits: waterHits, shape: 'none' },
   { id: 'orchard', name: '果木林', hits: ORCHARD.map(([x, y]) => ({ x: x - 22, y: y - 28, w: 44, h: 42 })), shape: 'ell' },
 ];
 

@@ -47,6 +47,17 @@ const SPOT_LINES = {
   play: ['Coco 最爱在平衡木上跑来跑去。', '攀爬架被大家磨得发亮。'],
   grove: ['竹叶沙沙响，这里最安静。', 'Momo 生气的时候，就爱躲进竹林里。'],
   orchard: ['果子快熟了，Brownie 一直盯着呢。', '风一吹，掉下来一个果子。'],
+  chime: ['叮——这是 Luna 每天早上碰的风铃。', '风铃一响，Luna 就知道我在家。'],
+  screen: ['给 Luna 的屏幕：吃的、喝的，还有一颗心。', '她按那颗心，就是想我了。'],
+  tree: ['从老树这儿，能看到上山的最后一段路。', '老树底下最凉快，Brownie 常躲在这儿。'],
+  stone: ['青石晒得暖暖的，难怪 Morning 喜欢。', '早上在这儿拉拉筋，整个人都醒了。'],
+  luna: ['Luna 的小水塘，她最爱往身上喷水。', '象居的棚子搭得很高，Luna 进出不用低头。'],
+  momo: ['竹亭里铺着软垫，是 Momo 的专座。', '亭子边的竹子又被啃掉了一截。'],
+  niki: ['草地软软的，Niki 一天要在这儿转好几圈。', 'Niki 最喜欢迎着风站。'],
+  tony: ['泥坑又被拱大了一圈。', '泥巴凉凉的，Tony 的发型可别沾上。'],
+  coco: ['Coco 的小屋，门口堆着她叼回来的树枝。', '小屋里全是萨摩耶的白毛。'],
+  gate: ['门口的路一直通到山下。', '今天谁也不出门，下午要下雨。'],
+  water: ['溪水从山上流下来，绕着庭院转一圈。', '水很清，能看到底下的石头。'],
 };
 const spotSeen = {};
 let spotActive = -1, spotHit = 0, spotT = 0;
@@ -68,7 +79,7 @@ function visitSpot(i, h) {
   spotActive = i; spotHit = h; spotT = 4;
   spotSeen[sp.id] = (spotSeen[sp.id] || 0) + 1;
   say(ls[(spotSeen[sp.id] - 1) % ls.length]);
-  A.soft();
+  if (sp.id === 'chime') A.chime(); else A.soft();
 }
 let emotes = [];       // {who, kind, t}
 let lines = [];        // Vivi 的台词队列 {text, t}
@@ -305,10 +316,10 @@ function pick(p) {
     for (const k of MEMBERS) { const e = E[k], top = e.y - R.COLORS.size[k] - 46; if (Math.abs(p.x - e.x) < 22 && p.y > top && p.y < e.y) return k; }
     if (S.luna.atScreen && Math.abs(p.x - SCREEN.x) < 24 && Math.abs(p.y - (SCREEN.y - 44)) < 24) return 'luna';
   }
-  if (scene === 'day' && Math.abs(p.x - DOOR.x) < 50 && p.y > DOOR.y - 100 && p.y < DOOR.y + 30) return 'house';
-  if (scene === 'day') {
-    for (const [i, sp] of SPOTS.entries()) for (const [h, b] of sp.hits.entries()) if (inRect(p, { x: b.x - 6, y: b.y - 6, w: b.w + 12, h: b.h + 12 })) return `spot:${i}:${h}`;
-  }
+  const spotAt = (pri) => { for (const [i, sp] of SPOTS.entries()) if (!!sp.pri === pri) for (const [h, b] of sp.hits.entries()) if (inRect(p, { x: b.x - 6, y: b.y - 6, w: b.w + 12, h: b.h + 12 })) return `spot:${i}:${h}`; return null; };
+  if (scene === 'day') { const s = spotAt(true); if (s) return s; }
+  if (scene === 'day' && ((Math.abs(p.x - DOOR.x) < 50 && p.y > DOOR.y - 100 && p.y < DOOR.y + 30) || inRect(p, HOUSE))) return 'house';
+  if (scene === 'day') return spotAt(false);
   return null;
 }
 function approachPoint(e) {
