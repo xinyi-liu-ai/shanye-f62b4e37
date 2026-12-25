@@ -4,6 +4,7 @@ const INTRO_FROM = { x: 560, y: 330 }; // 开场 Luna 从中央庭院走来
 import { createRain, rainOptions, rainAct, rainUpdate, homeCount, RAIN_SECONDS, COAX_SECONDS, SPEED } from './rain.js';
 import * as R from './render-art.js';
 import * as A from './audio.js';
+import { createMap } from './map.js';
 
 const SAVE_KEY = 'shanye.save';
 const ENDINGS_KEY = 'shanye.endings';
@@ -14,6 +15,10 @@ const ctx = canvas.getContext('2d');
 const ui = document.getElementById('ui');
 const bubbleBox = document.getElementById('bubbles');
 const hint = document.getElementById('hint');
+// 地图按钮（在声音按钮上面）
+const mapBtn = document.createElement('button');
+mapBtn.id = 'mapbtn'; mapBtn.textContent = '地图'; mapBtn.setAttribute('aria-label', '打开地图');
+document.body.appendChild(mapBtn);
 
 const NAMES = {
   luna: 'Luna · 象宝', momo: 'Momo · 熊猫', niki: 'Niki · 羊驼', coco: 'Coco · 萨摩耶',
@@ -57,13 +62,15 @@ const SPOT_LINES = {
   tony: ['泥坑又被拱大了一圈。', '泥巴凉凉的，Tony 的发型可别沾上。'],
   coco: ['Coco 的小屋，门口堆着她叼回来的树枝。', '小屋里全是萨摩耶的白毛。'],
   gate: ['门口的路一直通到山下。', '今天谁也不出门，下午要下雨。'],
+  bridge: ['木桥踩上去咯吱咯吱响。', '站在桥上，能听见水从脚底下流过去。'],
   water: ['溪水从山上流下来，绕着庭院转一圈。', '水很清，能看到底下的石头。'],
 };
 const spotSeen = {};
 let spotActive = -1, spotHit = 0, spotT = 0;
 const isSpot = (k) => typeof k === 'string' && k.startsWith('spot:');
-function spotApproach(b, from) {
+function spotApproach(b, from, stand) {
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2, m = 16;
+  if (stand && !isBlocked({ x: cx, y: cy }) && (dist(from, { x: cx, y: cy }) < 8 || findPath(from, { x: cx, y: cy }))) return { x: cx, y: cy };
   const cands = [{ x: cx, y: b.y + b.h + m }, { x: cx, y: b.y - m }, { x: b.x - m, y: cy }, { x: b.x + b.w + m, y: cy },
     { x: b.x + 14, y: b.y + b.h + m }, { x: b.x + b.w - 14, y: b.y + b.h + m }, { x: b.x + 14, y: b.y - m }, { x: b.x + b.w - 14, y: b.y - m }];
   let best = null, bd = Infinity;
@@ -279,7 +286,9 @@ canvas.addEventListener('pointerdown', (ev) => {
   if (modal || (scene === 'rain' && outroT > 0)) return;
   const p = toWorld(ev.clientX, ev.clientY);
   const mark = edgeMarks.find((m) => Math.hypot(m.x - ev.clientX, m.y - ev.clientY) < 26);
-  const hit = mark ? mark.k : pick(p);
+  tapWorld(p, mark ? mark.k : pick(p));
+});
+function tapWorld(p, hit) {
   closeBubbles();
   if (scene === 'day') {
     if (hit) walkToTarget(hit);
@@ -292,11 +301,43 @@ canvas.addEventListener('pointerdown', (ev) => {
     hintStage = 1;
     setTimeout(() => { if (scene === 'day') showHint('家人头顶的小图标，是它现在想要的', 4); }, 2200);
   }
+}
+
+// ———— 地图 ————
+const MAP = createMap({
+  onTap: (p) => { if (scene === 'day' || scene === 'rain') tapWorld(p, pick(p)); },
+  onGo: (k) => mapGo(k),
+  getView: () => {
+    const rain = scene === 'rain' || scene === 'ending';
+    const ents = rain && Rn ? Rn.m : E;
+    return { members: MEMBERS.map((k) => ({ k, x: ents[k].x, y: ents[k].y, mood: S.mood[k] })), vivi: rain && Rn ? Rn.vivi : E.vivi };
+  },
 });
+function mapUsable() { return (scene === 'day' || (scene === 'rain' && outroT <= 0)) && !modal; }
+function openMap() { if (!mapUsable()) return; A.unlock(); closeBubbles(); MAP.show(); }
+mapBtn.onclick = (e) => { e.stopPropagation(); openMap(); };
+function mapGo(k) {
+  const multi = (sp) => { // 多处的设施（果树、竹丛、溪水、桥）走去离 Vivi 最近的那一处
+    const v = scene === 'rain' ? Rn.vivi : E.vivi; let bh = 0, bd = Infinity;
+    sp.hits.forEach((b, h) => { const d = dist(v, { x: b.x + b.w / 2, y: b.y + b.h / 2 }); if (d < bd) { bd = d; bh = h; } });
+    return bh;
+  };
+  const i = SPOTS.findIndex((sp) => sp.id === k);
+  if (scene === 'day') {
+    if (i >= 0) walkToTarget(`spot:${i}:${multi(SPOTS[i])}`); else walkToTarget(k);
+    return;
+  }
+  if (scene !== 'rain') return;
+  closeBubbles();
+  if (MEMBERS.includes(k)) { const e = Rn.m[k]; if (!e.home && Rn.carrying !== k) { moveTo(Rn.vivi, approachPoint(e)); pending = k; return; } }
+  const q = k === 'house' || MEMBERS.includes(k) ? { x: DOOR.x, y: DOOR.y + 16 } : spotApproach(SPOTS[i].hits[multi(SPOTS[i])], Rn.vivi);
+  if (q) { Rn.vivi.path = findPath(Rn.vivi, q) || []; pending = null; }
+}
 
 window.addEventListener('keydown', (e) => {
   keys[e.key.toLowerCase()] = true;
-  if (e.key === 'Escape') { closeBubbles(); pending = null; }
+  if (e.key === 'Escape') { if (MAP.open) MAP.close(); closeBubbles(); pending = null; }
+  if (e.key.toLowerCase() === 'm' && !e.repeat) { if (MAP.open) MAP.close(); else openMap(); }
   if ((e.key === ' ' || e.key === 'Enter' || e.key.toLowerCase() === 'e') && scene === 'intro') advanceIntro();
 });
 window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
@@ -329,7 +370,7 @@ function approachPoint(e) {
 }
 function walkToTarget(who) {
   if (isSpot(who)) {
-    const [, i, h] = who.split(':').map(Number), q = spotApproach(SPOTS[i].hits[h], E.vivi);
+    const [, i, h] = who.split(':').map(Number), q = spotApproach(SPOTS[i].hits[h], E.vivi, SPOTS[i].stand);
     if (!q) return;
     if (dist(E.vivi, q) < 24) { E.vivi.path = []; pending = null; visitSpot(i, h); return; }
     moveTo(E.vivi, q); pending = who; return;
@@ -566,6 +607,10 @@ function drawEndingCard(cv) {
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; clock += dt;
+  mapBtn.classList.toggle('show', mapUsable());
+  if (MAP.open) { // 看地图时游戏暂停（下雨的倒计时也停）
+    if (!mapUsable()) MAP.close(); else { MAP.draw(clock); requestAnimationFrame(frame); return; }
+  }
   if (spotT > 0) { spotT -= dt; if (spotT <= 0) spotActive = -1; }
   update(dt); draw();
   requestAnimationFrame(frame);
@@ -853,6 +898,8 @@ window.__game = {
   get lastRain() { return this.rain(); },
   toScreen(x, y) { return toScreen({ x, y }); },
   get edgeMarks() { return edgeMarks.map((m) => ({ ...m })); },
+  get mapOpen() { return MAP.open; }, get pending() { return pending; },
+  mapPos(x, y) { return MAP.toScreen(x, y); },
   get spot() { return { active: spotActive >= 0 ? SPOTS[spotActive].id : null, hit: spotHit, t: spotT, seen: { ...spotSeen } }; },
   spots() { return SPOTS.map((sp) => ({ id: sp.id, name: sp.name, n: sp.hits.length })); },
   spotPos(id, h = 0) { const b = SPOTS.find((sp) => sp.id === id).hits[h]; return toScreen({ x: b.x + b.w / 2, y: b.y + b.h / 2 }); },

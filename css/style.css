@@ -59,3 +59,45 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9dcc2; col
   .intro-cap .cap { font-size: 17px; }
   .bub i { display: block; margin: 0; }
 }
+
+/* ———— 地图按钮与地图（照总平面图排版） ———— */
+#mapbtn { position: fixed; right: 12px; bottom: 62px; min-width: 40px; height: 40px; padding: 0 10px; border-radius: 20px; border: 2px solid var(--ink);
+  background: var(--cream); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; z-index: 6; display: none; }
+#mapbtn.show { display: block; }
+.map { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; background: rgba(92, 74, 60, 0.28);
+  padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom)); touch-action: none; }
+.map.show { display: flex; }
+.map-card { width: min(1240px, 100%); height: min(780px, 100%); background: #f6eedb; border: 2px solid var(--ink); border-radius: 18px;
+  display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 36px rgba(92, 74, 60, 0.25); }
+.map-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px 14px 6px; border-bottom: 1.5px solid rgba(92, 74, 60, 0.25); }
+.map-head h2 { margin: 0; font-size: 22px; letter-spacing: 1px; font-family: "STSong", "SimSun", "Songti SC", serif; }
+.map-head h2 span { font-size: 18px; }
+.map-head p { margin: 2px 0 0; font-size: 12px; opacity: 0.8; }
+.map-close { font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--ink); background: var(--cream); color: var(--ink); cursor: pointer; flex: none; }
+.map-body { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 8px; }
+.map-canvas { flex: 1; min-width: 0; min-height: 0; position: relative; }
+.map-canvas canvas { position: absolute; inset: 0; border-radius: 10px; cursor: pointer; }
+.map-side { width: 290px; flex: none; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; touch-action: pan-y; }
+.map-box { background: rgba(255, 250, 240, 0.9); border: 1.5px solid rgba(92, 74, 60, 0.45); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+.map-box h3 { margin: 0 0 6px; font-size: 14px; text-align: center; border-bottom: 1px solid rgba(92, 74, 60, 0.25); padding-bottom: 4px; }
+.map-box h3 small { display: block; font-weight: normal; font-size: 11px; opacity: 0.75; }
+.zrow { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.zrow span { flex: 1; }
+.zrow i, .zitems i { font-style: normal; opacity: 0.75; font-size: 12px; }
+.zrow.total { border-top: 1px solid rgba(92, 74, 60, 0.25); margin-top: 4px; padding-top: 4px; font-weight: bold; }
+.zrow b, .zname b { display: inline-flex; width: 18px; height: 18px; border-radius: 4px; color: #fffaf0; font-size: 12px; align-items: center; justify-content: center; flex: none; }
+.zgroup { margin-bottom: 6px; }
+.zname { display: flex; align-items: center; gap: 6px; font-weight: bold; margin: 4px 0; }
+.zitems { display: flex; flex-wrap: wrap; gap: 4px; }
+.zitems button { font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1.5px solid rgba(92, 74, 60, 0.6); background: var(--cream); color: var(--ink); cursor: pointer; }
+.zitems button i { margin-left: 4px; }
+.zitems button:hover { background: #f8e6c4; }
+.legend .lrow { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.legend .lv, .legend .lm { width: 16px; height: 16px; border-radius: 50%; background: #fffaf0; border: 2px solid var(--ink); flex: none; }
+.legend .lv { border-color: var(--honey); box-shadow: 0 0 0 3px rgba(242, 196, 109, 0.4); }
+@media (max-aspect-ratio: 1/1) {
+  .map-body { flex-direction: column; }
+  .map-canvas { flex: none; height: min(62.5vw, 50vh); }
+  .map-side { width: auto; flex: 1; }
+  .map-head h2 { font-size: 18px; } .map-head h2 span { font-size: 15px; }
+}

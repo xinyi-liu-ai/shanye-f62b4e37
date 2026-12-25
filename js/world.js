@@ -99,6 +99,7 @@ export const SPOTS = [
   { id: 'tony', name: 'Tony 野猪坡地', hits: [box(MUD, MUD.rx, MUD.ry)], shape: 'ell' },
   { id: 'coco', name: 'Coco 前檐区', hits: [{ x: KENNEL.x - 6, y: KENNEL.y - 6, w: KENNEL.w + 12, h: KENNEL.h + 6 }], shape: 'rect' },
   { id: 'gate', name: '入口', hits: [{ x: ENTRANCE.x - 46, y: ENTRANCE.y - 30, w: 92, h: 30 }], shape: 'rect' },
+  { id: 'bridge', name: '木桥', hits: BRIDGES.map((b) => box(b, 18)), shape: 'ell', stand: true }, // stand：Vivi 直接走上桥
   { id: 'water', name: '溪水', hits: waterHits, shape: 'none' },
   { id: 'orchard', name: '果木林', hits: ORCHARD.map(([x, y]) => ({ x: x - 22, y: y - 28, w: 44, h: 42 })), shape: 'ell' },
 ];

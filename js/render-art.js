@@ -491,6 +491,12 @@ Object.assign(SPOT_FX, {
       ctx.fillStyle = '#f2c46d'; ell(ctx, 0, -14, 6, 7); ctx.fill(); ctx.stroke(); ctx.restore();
     }
   },
+  bridge: (ctx, b, t, a) => { // 桥两侧水波 + 木板“咯吱”的小弧线
+    const x = b.x + b.w / 2, y = b.y + b.h / 2; rings(ctx, x - 20, y + 6, t, 14, 8, a); rings(ctx, x + 20, y - 4, t + 0.5, 14, 8, a);
+    ctx.strokeStyle = 'rgba(92,74,60,0.75)'; ctx.lineWidth = 1.4;
+    for (let j = 0; j < 2; j++) { const k = (t * 1.5 + j / 2) % 1; ctx.globalAlpha = a * (1 - k); ctx.beginPath(); ctx.arc(x + (j ? 10 : -10), y - 22 - k * 8, 4 + k * 3, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  },
   water: (ctx, b, t, a) => { // 点到的那一段水起波纹，漂过一片叶子
     const x = b.x + b.w / 2, y = b.y + b.h / 2; rings(ctx, x, y, t, 16, 10, a);
     const k = (t * 0.3) % 1; ctx.globalAlpha = a * Math.sin(k * Math.PI); ctx.fillStyle = '#d9b77c'; ctx.strokeStyle = 'rgba(92,74,60,0.6)'; ctx.lineWidth = 1;
