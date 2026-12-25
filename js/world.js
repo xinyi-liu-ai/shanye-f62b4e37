@@ -66,6 +66,20 @@ export const HOME_SPOTS = {
   tony: { x: 578, y: 210 }, morning: { x: 510, y: 190 }, brownie: { x: 676, y: 214 }, vivi: { x: 640, y: 204 },
 };
 
+// 能点的设施（布景互动）：hits 是点击范围，shape 决定被点亮时描边的形状
+const box = (c, rx, ry = rx) => ({ x: c.x - rx, y: c.y - ry, w: rx * 2, h: ry * 2 });
+export const SPOTS = [
+  ...WORKSHOPS.map((b, i) => ({ id: 'ws' + i, name: b.name, hits: [b], shape: 'rect' })),
+  ...GARDEN.map((b) => ({ id: b.kind, name: b.name, hits: [b], shape: 'rect' })),
+  { id: 'eco', name: '生态处理区', hits: [ECO], shape: 'rect' },
+  { id: 'spring', name: '温泉小庭', hits: [box(HOTSPRING, HOTSPRING.r + 10, HOTSPRING.r + 6)], shape: 'ell' },
+  { id: 'star', name: '观星台', hits: [box(STARGAZE, STARGAZE.r)], shape: 'ell' },
+  { id: 'pond', name: '山泉蓄水池', hits: [box(POND, POND.rx, POND.ry)], shape: 'ell' },
+  { id: 'play', name: '公共丰容区', hits: [{ x: PLAY.x - 70, y: PLAY.y - 34, w: 140, h: 66 }], shape: 'rect' },
+  { id: 'grove', name: '静竹林', hits: BAMBOO.slice(0, 3), shape: 'rect' },
+  { id: 'orchard', name: '果木林', hits: ORCHARD.map(([x, y]) => ({ x: x - 22, y: y - 28, w: 44, h: 42 })), shape: 'ell' },
+];
+
 export const moatPoint = (deg, r = MOAT.r) => ({ x: PLAZA.x + Math.cos(deg * Math.PI / 180) * r, y: PLAZA.y + Math.sin(deg * Math.PI / 180) * r });
 export const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

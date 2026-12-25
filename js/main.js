@@ -1,5 +1,5 @@
 import { createState, available, act, ACTIONS, MEMBERS, DAY_SLOTS, WORK_NEEDED, slotTime, ending, unattended, validSave } from './rules.js';
-import { W, H, DOOR, HOME, HOUSE, SCREEN, GROVE, MEADOW, ANCHORS, WORKSHOPS, dist, inRect, findPath, isBlocked } from './world.js';
+import { W, H, DOOR, HOME, HOUSE, SCREEN, GROVE, MEADOW, ANCHORS, SPOTS, dist, inRect, findPath, isBlocked } from './world.js';
 const INTRO_FROM = { x: 560, y: 330 }; // 开场 Luna 从中央庭院走来
 import { createRain, rainOptions, rainAct, rainUpdate, homeCount, RAIN_SECONDS, COAX_SECONDS, SPEED } from './rain.js';
 import * as R from './render-art.js';
@@ -29,31 +29,45 @@ let Rn = null;         // 雨中状态
 let busy = 0;          // 动画占用秒数
 let openFor = null;    // 当前打开行动气泡的对象
 let pending = null;    // 走过去后要打开的对象
-// 工坊：点了 Vivi 走过去看看，工坊动一会儿，不花时间、不改状态（布景互动）
-const WS_LINES = [
-  ['竹纤维零件还在慢慢打印，嗡嗡的。', '打印机外面包着竹子，不仔细看都认不出来。'],
-  ['晾着的纸快干了，摸起来有竹子的味道。', '风一吹，晾着的纸哗啦啦响。'],
-  ['竹篾泡软了，等闲下来再编。', '刨花卷卷的，Coco 肯定想叼走。'],
-  ['工具都收好了，下雨也不怕。', '仓库里干干的，堆着过冬的柴。'],
-];
-const wsSeen = [0, 0, 0, 0];
-let wsActive = -1, wsT = 0;
-const isWs = (k) => typeof k === 'string' && k.startsWith('ws');
-function wsApproach(i, from) {
-  const b = WORKSHOPS[i], cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-  const cands = [{ x: cx, y: b.y + b.h + 16 }, { x: cx, y: b.y - 16 }, { x: b.x - 16, y: cy }, { x: b.x + b.w + 16, y: cy },
-    { x: b.x + 14, y: b.y + b.h + 16 }, { x: b.x + b.w - 14, y: b.y + b.h + 16 }, { x: b.x + 14, y: b.y - 16 }];
+// 院子里的设施：点了 Vivi 走过去看看，设施动一会儿，她说一句话。不花时间、不改状态（布景互动）
+const SPOT_LINES = {
+  ws0: ['竹纤维零件还在慢慢打印，嗡嗡的。', '打印机外面包着竹子，不仔细看都认不出来。'],
+  ws1: ['晾着的纸快干了，摸起来有竹子的味道。', '风一吹，晾着的纸哗啦啦响。'],
+  ws2: ['竹篾泡软了，等闲下来再编。', '刨花卷卷的，Coco 肯定想叼走。'],
+  ws3: ['工具都收好了，下雨也不怕。', '仓库里干干的，堆着过冬的柴。'],
+  veg: ['菜苗喝饱了水，明天又能长一截。', '萝卜缨子绿油油的，Niki 老想偷吃。'],
+  trellis: ['瓜挂满了架子，秋天真的来了。', '最大的那个瓜，留给 Brownie 当座位。'],
+  herb: ['掐一片薄荷闻闻，脑子一下就清醒了。', '晒干的草药，冬天拿来泡茶。'],
+  glass: ['温室里暖烘烘的，雾气贴在玻璃上。', '小苗在里面过冬，不怕霜。'],
+  compost: ['堆肥在慢慢发热，冒着一点白气。', '落叶和果皮，过一阵就变回土。'],
+  eco: ['用过的水在这几格里慢慢变清。', '芦苇的根把水滤干净，再流回溪里。'],
+  spring: ['泡一下就好了……可惜论文还没跑完。', '水是热的，Luna 肯定想把鼻子伸进来。'],
+  star: ['晚上要是不下雨，就来这儿看星星。', '望远镜还对着昨晚那颗星。'],
+  pond: ['山泉水攒了一池，菜园不愁了。', '水面上映着云，好像真要下雨了。'],
+  play: ['Coco 最爱在平衡木上跑来跑去。', '攀爬架被大家磨得发亮。'],
+  grove: ['竹叶沙沙响，这里最安静。', 'Momo 生气的时候，就爱躲进竹林里。'],
+  orchard: ['果子快熟了，Brownie 一直盯着呢。', '风一吹，掉下来一个果子。'],
+};
+const spotSeen = {};
+let spotActive = -1, spotHit = 0, spotT = 0;
+const isSpot = (k) => typeof k === 'string' && k.startsWith('spot:');
+function spotApproach(b, from) {
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, m = 16;
+  const cands = [{ x: cx, y: b.y + b.h + m }, { x: cx, y: b.y - m }, { x: b.x - m, y: cy }, { x: b.x + b.w + m, y: cy },
+    { x: b.x + 14, y: b.y + b.h + m }, { x: b.x + b.w - 14, y: b.y + b.h + m }, { x: b.x + 14, y: b.y - m }, { x: b.x + b.w - 14, y: b.y - m }];
   let best = null, bd = Infinity;
   for (const [n, q] of cands.entries()) {
     if (isBlocked(q)) continue;
-    const d = dist(from, q) + (n === 2 || n === 3 ? 60 : 0); // 尽量站在工坊正前方或正后方
+    const d = dist(from, q) + (n === 2 || n === 3 ? 60 : 0); // 尽量站在正前方或正后方
     if (d < bd && (d < 8 || findPath(from, q))) { best = q; bd = d; }
   }
   return best;
 }
-function visitWorkshop(i) {
-  wsActive = i; wsT = 4;
-  say(WS_LINES[i][wsSeen[i]++ % WS_LINES[i].length]);
+function visitSpot(i, h) {
+  const sp = SPOTS[i], ls = SPOT_LINES[sp.id];
+  spotActive = i; spotHit = h; spotT = 4;
+  spotSeen[sp.id] = (spotSeen[sp.id] || 0) + 1;
+  say(ls[(spotSeen[sp.id] - 1) % ls.length]);
   A.soft();
 }
 let emotes = [];       // {who, kind, t}
@@ -292,7 +306,9 @@ function pick(p) {
     if (S.luna.atScreen && Math.abs(p.x - SCREEN.x) < 24 && Math.abs(p.y - (SCREEN.y - 44)) < 24) return 'luna';
   }
   if (scene === 'day' && Math.abs(p.x - DOOR.x) < 50 && p.y > DOOR.y - 100 && p.y < DOOR.y + 30) return 'house';
-  if (scene === 'day') { const i = WORKSHOPS.findIndex((b) => inRect(p, { x: b.x - 6, y: b.y - 6, w: b.w + 12, h: b.h + 12 })); if (i >= 0) return 'ws' + i; }
+  if (scene === 'day') {
+    for (const [i, sp] of SPOTS.entries()) for (const [h, b] of sp.hits.entries()) if (inRect(p, { x: b.x - 6, y: b.y - 6, w: b.w + 12, h: b.h + 12 })) return `spot:${i}:${h}`;
+  }
   return null;
 }
 function approachPoint(e) {
@@ -301,10 +317,10 @@ function approachPoint(e) {
   return { x: e.x, y: e.y + 40 };
 }
 function walkToTarget(who) {
-  if (isWs(who)) {
-    const i = +who.slice(2), q = wsApproach(i, E.vivi);
+  if (isSpot(who)) {
+    const [, i, h] = who.split(':').map(Number), q = spotApproach(SPOTS[i].hits[h], E.vivi);
     if (!q) return;
-    if (dist(E.vivi, q) < 24) { E.vivi.path = []; pending = null; visitWorkshop(i); return; }
+    if (dist(E.vivi, q) < 24) { E.vivi.path = []; pending = null; visitSpot(i, h); return; }
     moveTo(E.vivi, q); pending = who; return;
   }
   const here = who === 'house' ? DOOR : E[who];
@@ -539,7 +555,7 @@ function drawEndingCard(cv) {
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; clock += dt;
-  if (wsT > 0) { wsT -= dt; if (wsT <= 0) wsActive = -1; }
+  if (spotT > 0) { spotT -= dt; if (spotT <= 0) spotActive = -1; }
   update(dt); draw();
   requestAnimationFrame(frame);
 }
@@ -571,7 +587,7 @@ function updateDay(dt) {
   stepEntity(E.vivi, VIVI_SPEED, dt);
   if (pending && !E.vivi.path.length && busy <= 0) {
     const who = pending; pending = null;
-    if (isWs(who)) visitWorkshop(+who.slice(2));
+    if (isSpot(who)) { const [, i, h] = who.split(':').map(Number); visitSpot(i, h); }
     else { const target = who === 'house' ? DOOR : E[who];
     if (dist(E.vivi, target) < 90) openBubbles(who); }
   }
@@ -636,7 +652,7 @@ function draw() {
   if (vx0 < 0 || vy0 < 0 || vx1 > W || vy1 > H) R.drawSurround(ctx, vx0 - 2, vy0 - 2, vx1 + 2, vy1 + 2);
   if (scene === 'title' || !E) { R.drawWorld(ctx, clock, 'rgba(246,236,216,0.35)'); return; }
   R.drawWorld(ctx, clock, null);
-  R.drawWorkshops(ctx, clock, scene === 'day' ? wsActive : -1, wsT);
+  R.drawSpots(ctx, clock, scene === 'day' ? spotActive : -1, spotHit, spotT);
   const night = (scene === 'rain' || scene === 'ending') && Rn;
   const ents = night ? Rn.m : E;
   const vivi = night ? Rn.vivi : E.vivi;
@@ -694,7 +710,7 @@ function drawLine(v, l) {
   const p = toScreen({ x: v.x, y: v.y + 14 });
   const w = ctx.measureText(l.text).width + fs * 1.6, h = fs * 2;
   // 站在工坊北边看时，台词放到头顶，别挡住工坊
-  const wsb = scene === 'day' && wsActive >= 0 ? WORKSHOPS[wsActive] : null;
+  const wsb = scene === 'day' && spotActive >= 0 ? SPOTS[spotActive].hits[spotHit] : null;
   const above = wsb && v.y < wsb.y + wsb.h / 2;
   const x = Math.min(view.vw - w - 8, Math.max(8, p.x - w / 2));
   const y = above ? Math.max(8, toScreen({ x: v.x, y: v.y - 52 }).y - h) : Math.min(view.vh - h - 60, p.y + 8);
@@ -826,8 +842,9 @@ window.__game = {
   get lastRain() { return this.rain(); },
   toScreen(x, y) { return toScreen({ x, y }); },
   get edgeMarks() { return edgeMarks.map((m) => ({ ...m })); },
-  get workshop() { return { active: wsActive, t: wsT, seen: [...wsSeen] }; },
-  wsPos(i) { const b = WORKSHOPS[i]; return toScreen({ x: b.x + b.w / 2, y: b.y + b.h / 2 }); },
+  get spot() { return { active: spotActive >= 0 ? SPOTS[spotActive].id : null, hit: spotHit, t: spotT, seen: { ...spotSeen } }; },
+  spots() { return SPOTS.map((sp) => ({ id: sp.id, name: sp.name, n: sp.hits.length })); },
+  spotPos(id, h = 0) { const b = SPOTS.find((sp) => sp.id === id).hits[h]; return toScreen({ x: b.x + b.w / 2, y: b.y + b.h / 2 }); },
 };
 
 resize();

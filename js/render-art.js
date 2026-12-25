@@ -1,5 +1,5 @@
 // 正式画面：代码绘制的绘本风俯视院子。接口与灰盒 render.js 相同。
-import { W, H, HOUSE, DOOR, HOME, SCREEN, CHAIR, STONE, BASKET, GROVE, TREE, STREAM, MUD, GARDEN, BAMBOO, HOTSPRING, STARGAZE, PLAZA, LUNA_HOME, LUNA_POND, KENNEL, PLAY, POND, ORCHARD, WORKSHOPS, ECO, ENTRANCE, MOAT, MOAT_POND, BRIDGES, BOUNDARY, moatPoint } from './world.js';
+import { W, H, HOUSE, DOOR, HOME, SCREEN, CHAIR, STONE, BASKET, GROVE, TREE, STREAM, MUD, GARDEN, BAMBOO, HOTSPRING, STARGAZE, PLAZA, LUNA_HOME, LUNA_POND, KENNEL, PLAY, POND, ORCHARD, WORKSHOPS, SPOTS, ECO, ENTRANCE, MOAT, MOAT_POND, BRIDGES, BOUNDARY, moatPoint } from './world.js';
 
 const INK = '#5c4a3c';
 export const COLORS = {
@@ -339,21 +339,114 @@ export function drawWorld(ctx, t, sky) {
   if (sky) { ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H); }
 }
 
-// ———— 工坊的小动静（点了之后动得更明显） ————
-export function drawWorkshops(ctx, t, active, left) {
-  WORKSHOPS.forEach((b, i) => {
+// ———— 设施的小动静：工坊平时就有一点动静；其他设施被点到时才动 ————
+export function drawSpots(ctx, t, active, hit, left) {
+  SPOTS.forEach((sp, i) => {
     const a = active === i ? Math.max(0, Math.min(1, left, (4 - left) * 3)) : 0;
+    const b = sp.hits[active === i ? hit : 0];
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    if (i === 0) wsPrinter(ctx, b, t, a, left);
-    else if (i === 1) wsPaper(ctx, b, t, a);
-    else if (i === 2) wsBamboo(ctx, b, t, a);
-    else wsStore(ctx, b, t, a);
-    if (a > 0) { // 点亮的工坊：一圈暖色描边
-      ctx.globalAlpha = 0.7 * a; ctx.strokeStyle = '#f2c46d'; ctx.lineWidth = 3;
-      roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 9); ctx.stroke();
-    }
+    const fx = SPOT_FX[sp.id];
+    if (fx && (a > 0 || sp.id.startsWith('ws'))) fx(ctx, b, t, a, left);
     ctx.restore();
+    if (a > 0) { // 点亮：一圈暖黄描边
+      ctx.save(); ctx.globalAlpha = 0.75 * a; ctx.strokeStyle = '#f2c46d'; ctx.lineWidth = 3;
+      if (sp.shape === 'ell') { ell(ctx, b.x + b.w / 2, b.y + b.h / 2, b.w / 2 + 5, b.h / 2 + 5); ctx.stroke(); }
+      else { roundRect(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 9); ctx.stroke(); }
+      ctx.restore();
+    }
   });
+}
+function wisp(ctx, x, y, k, alpha, len = 26) {
+  const yy = y - k * len; ctx.globalAlpha = Math.sin(k * Math.PI) * alpha;
+  ctx.beginPath(); ctx.moveTo(x, yy + 8); ctx.quadraticCurveTo(x + 4, yy + 4, x, yy); ctx.quadraticCurveTo(x - 4, yy - 4, x, yy - 8); ctx.stroke();
+}
+function rings(ctx, x, y, t, rx, ry, a, n = 2) {
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.6;
+  for (let j = 0; j < n; j++) { const k = (t * 0.7 + j / n) % 1; ctx.globalAlpha = (1 - k) * a; ell(ctx, x, y, rx * (0.2 + k), ry * (0.2 + k)); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+function star4(ctx, x, y, r) {
+  ctx.beginPath();
+  for (let j = 0; j < 8; j++) { const ang = j * Math.PI / 4 - Math.PI / 2, rr = j % 2 ? r * 0.38 : r; ctx.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr); }
+  ctx.closePath();
+}
+function steam(ctx, xs, y, t, a, len = 26) {
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
+  xs.forEach((x, j) => wisp(ctx, x + Math.sin(t * 2 + j) * 2, y, (t * 0.6 + j / xs.length) % 1, 0.9 * a, len));
+  ctx.globalAlpha = 1;
+}
+const SPOT_FX = {
+  ws0: (ctx, b, t, a, left) => wsPrinter(ctx, b, t, a, left),
+  ws1: (ctx, b, t, a) => wsPaper(ctx, b, t, a),
+  ws2: (ctx, b, t, a) => wsBamboo(ctx, b, t, a),
+  ws3: (ctx, b, t, a) => wsStore(ctx, b, t, a),
+  veg: (ctx, b, t, a) => watering(ctx, b, t, a),
+  herb: (ctx, b, t, a) => watering(ctx, b, t, a),
+  trellis: (ctx, b, t, a) => { // 一只浅黄的蝴蝶绕着瓜架飞
+    const ang = t * 1.4, x = b.x + b.w / 2 + Math.cos(ang) * b.w * 0.32, y = b.y + b.h / 2 + Math.sin(ang * 1.3) * b.h * 0.3;
+    const f = Math.abs(Math.sin(t * 14)) * 0.8 + 0.2;
+    ctx.globalAlpha = a; ctx.fillStyle = '#f6dc8a'; ctx.strokeStyle = INK; ctx.lineWidth = 1;
+    for (const s of [-1, 1]) { ell(ctx, x + s * 5 * f, y - 2, 5 * f, 6, s * 0.4); ctx.fill(); ctx.stroke(); }
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 4); ctx.stroke();
+  },
+  glass: (ctx, b, t, a) => { // 温室里暖光一亮一亮，顶上冒水汽
+    ctx.globalAlpha = 0.25 * a * (0.7 + 0.3 * Math.sin(t * 3)); ctx.fillStyle = '#ffe2a6';
+    for (let i = 0; i < 3; i++) { roundRect(ctx, b.x + i * (b.w / 3) + 2, b.y, b.w / 3 - 4, b.h, 10); ctx.fill(); }
+    ctx.globalAlpha = 1; steam(ctx, [0, 1, 2].map((i) => b.x + (i + 0.5) * (b.w / 3)), b.y + 4, t, a, 20);
+  },
+  compost: (ctx, b, t, a) => steam(ctx, [0, 1, 2].map((i) => b.x + (i + 0.5) * (b.w / 3)), b.y + 8, t, a, 22),
+  eco: (ctx, b, t, a) => { // 上面两格水面泛起波纹，下面两格芦苇摆动
+    const cw = (b.w - 12) / 2;
+    for (let j = 0; j < 2; j++) rings(ctx, b.x + 6 + cw * (j + 0.5), b.y + 46, t + j * 0.4, cw * 0.4, 9, a);
+    ctx.globalAlpha = a; ctx.strokeStyle = '#6f9a58'; ctx.lineWidth = 2.4;
+    for (let j = 0; j < 6; j++) { const x = b.x + 14 + j * (b.w - 28) / 5, y = b.y + b.h - 10, sw = Math.sin(t * 2.4 + j) * 4;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sw * 0.5, y - 12, x + sw, y - 24); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  },
+  spring: (ctx, b, t, a) => { const cx = b.x + b.w / 2, cy = b.y + b.h / 2; rings(ctx, cx, cy, t, 26, 20, a); steam(ctx, [cx - 20, cx - 6, cx + 8, cx + 22], cy - 4, t, a, 38); },
+  star: (ctx, b, t, a) => { // 望远镜上方亮起几颗星
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    [[-26, -46, 7, 0], [6, -58, 9, 1.3], [30, -40, 6, 2.6]].forEach(([dx, dy, r, ph]) => {
+      ctx.globalAlpha = a * (0.55 + 0.45 * Math.sin(t * 4 + ph)); ctx.fillStyle = '#ffe6a0'; ctx.strokeStyle = '#c9a25e'; ctx.lineWidth = 1.2;
+      star4(ctx, cx + dx, cy + dy, r * (0.85 + 0.15 * Math.sin(t * 4 + ph))); ctx.fill(); ctx.stroke(); });
+    ctx.globalAlpha = 1;
+  },
+  pond: (ctx, b, t, a) => { // 水波 + 一条小鱼跃出水面
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2; rings(ctx, cx - 20, cy, t, 40, 16, a); rings(ctx, cx + 30, cy + 6, t + 0.5, 28, 11, a);
+    const k = (t * 0.5) % 1; if (k < 0.5) { const u = k / 0.5, x = cx - 30 + u * 60, y = cy - Math.sin(u * Math.PI) * 26;
+      ctx.save(); ctx.translate(x, y); ctx.rotate((u - 0.5) * 1.6); ctx.globalAlpha = a; ctx.fillStyle = '#e8a66a'; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+      ell(ctx, 0, 0, 8, 4); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-13, -4); ctx.lineTo(-13, 4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+  },
+  play: (ctx, b, t, a) => { // 一个小皮球在平衡木上滚来滚去
+    const x0 = b.x + 74, y0 = b.y + 40, x1 = b.x + 128, y1 = b.y + 24, u = 0.5 + 0.5 * Math.sin(t * 2.2);
+    const x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u - 7;
+    ctx.globalAlpha = a; ctx.fillStyle = '#9fc3d6'; ctx.strokeStyle = INK; ctx.lineWidth = 1.3; ell(ctx, x, y, 6, 6); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#fffaf0'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, 3.4, t * 6, t * 6 + 2); ctx.stroke(); ctx.globalAlpha = 1;
+  },
+  grove: (ctx, b, t, a) => { // 竹叶慢慢飘下来
+    ctx.globalAlpha = a; ctx.fillStyle = '#8dbb6a'; ctx.strokeStyle = 'rgba(92,74,60,0.5)'; ctx.lineWidth = 1;
+    for (let j = 0; j < 4; j++) { const k = (t * 0.35 + j / 4) % 1, x = b.x + (j + 0.5) * b.w / 4 + Math.sin(t * 2 + j * 2) * 8, y = b.y + 6 + k * (b.h + 20);
+      ctx.globalAlpha = a * Math.sin(k * Math.PI); ell(ctx, x, y, 6, 2.2, Math.sin(t * 3 + j)); ctx.fill(); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  },
+  orchard: (ctx, b, t, a, left) => { // 树冠晃一晃，掉下一个果子弹两下
+    const x = b.x + b.w / 2, y = b.y + 28, k = Math.max(0, Math.min(1, (4 - left) / 1.4));
+    ctx.globalAlpha = a * 0.5; ctx.strokeStyle = '#5f8a4a'; ctx.lineWidth = 2;
+    const sw = Math.sin(t * 10) * 3 * (1 - k); ctx.beginPath(); ctx.arc(x + sw, y - 8, 20, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    const fy = y - 6 + Math.min(1, k * 1.6) * 22 - Math.abs(Math.sin(Math.max(0, k * 1.6 - 1) * Math.PI * 2)) * 6 * (1 - k);
+    ctx.globalAlpha = a; ctx.fillStyle = '#e8b45c'; ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ell(ctx, x + 12, fy, 4.5, 4.5); ctx.fill(); ctx.stroke();
+    ctx.globalAlpha = 1;
+  },
+};
+function watering(ctx, b, t, a) { // 右上角一把浅蓝喷壶，水线落到菜畦上
+  const x = b.x + b.w - 10, y = b.y - 4;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(-0.35 + Math.sin(t * 3) * 0.05);
+  ctx.fillStyle = '#9fc3d6'; ctx.strokeStyle = INK; ctx.lineWidth = 1.3; roundRect(ctx, -8, -8, 16, 14, 4); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-8, -2); ctx.lineTo(-20, -9); ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = 'rgba(150,200,230,0.95)'; ctx.lineWidth = 1.6;
+  for (let j = 0; j < 4; j++) { const k = (t * 1.6 + j / 4) % 1, sx = x - 24 - j * 3, sy = y - 6 + k * 34;
+    ctx.globalAlpha = a * Math.sin(k * Math.PI); ctx.beginPath(); ctx.moveTo(sx - k * 6, sy); ctx.lineTo(sx - k * 6 - 2, sy + 7); ctx.stroke(); }
+  ctx.globalAlpha = 1;
 }
 function wsPrinter(ctx, b, t, a, left) {
   // 屋顶右上角的排气口：平时偶尔一缕白气，看的时候连着冒；旁边一盏指示灯
