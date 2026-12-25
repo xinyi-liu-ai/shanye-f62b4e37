@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>山野家人 · 雨前回家</title>
+<meta name="claude:search" content="俯视角暖色绘本风的小游戏：山里的一天，在陪七个动物家人和跑论文实验之间分配时间，傍晚下雨前把大家带回屋檐下。点地面走动，点家人从气泡里选怎么陪它，共四种结局。属于休闲生活模拟加小解谜，支持手机触屏和电脑鼠标。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2218%22 r=%2212%22 fill=%22%23a9a39b%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="bubbles"></div>
+<div id="hint"></div>
+<button id="mute" aria-label="声音开关">♪</button>
+<div id="ui"></div>
+<noscript>这个游戏需要开启 JavaScript。</noscript>
+<script type="module" src="js/main.js"></script>
+<script type="module">
+  import * as A from './js/audio.js';
+  const b = document.getElementById('mute');
+  b.onclick = () => { A.unlock(); A.setMuted(!A.isMuted()); b.classList.toggle('off', A.isMuted()); };
+</script>
+</body>
+</html>
