@@ -61,7 +61,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9dcc2; col
 }
 
 /* ———— 地图按钮与地图（照总平面图排版） ———— */
-#mapbtn { position: fixed; right: 12px; bottom: 62px; min-width: 40px; height: 40px; padding: 0 10px; border-radius: 20px; border: 2px solid var(--ink);
+#mapbtn { position: fixed; left: 12px; bottom: 12px; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 20px; border: 2px solid var(--ink);
   background: var(--cream); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; z-index: 6; display: none; }
 #mapbtn.show { display: block; }
 .map { position: fixed; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; background: rgba(92, 74, 60, 0.28);

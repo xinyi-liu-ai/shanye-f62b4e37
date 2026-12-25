@@ -1,5 +1,5 @@
 // 正式画面：代码绘制的绘本风俯视院子。接口与灰盒 render.js 相同。
-import { W, H, HOUSE, DOOR, HOME, SCREEN, CHAIR, STONE, BASKET, GROVE, TREE, STREAM, MUD, GARDEN, BAMBOO, HOTSPRING, STARGAZE, PLAZA, LUNA_HOME, LUNA_POND, KENNEL, PLAY, POND, ORCHARD, WORKSHOPS, SPOTS, ECO, ENTRANCE, MOAT, MOAT_POND, BRIDGES, BOUNDARY, moatPoint } from './world.js';
+import { W, H, HOUSE, DOOR, HOME, SCREEN, CHAIR, STONE, BASKET, GROVE, TREE, STREAM, MUD, GARDEN, BAMBOO, HOTSPRING, STARGAZE, PLAZA, LUNA_HOME, LUNA_POND, KENNEL, PLAY, POND, ORCHARD, WORKSHOPS, SPOTS, UNDERGROUND, MOTO, ECO, ENTRANCE, MOAT, MOAT_POND, BRIDGES, BOUNDARY, moatPoint } from './world.js';
 
 const INK = '#5c4a3c';
 export const COLORS = {
@@ -242,6 +242,28 @@ function paintWorks(g) {
     g.strokeStyle = i < 2 ? 'rgba(255,255,255,0.6)' : '#6f9658'; g.lineWidth = 1.4;
     for (let k = 0; k < 3; k++) { const yy = y + 6 + k * (chh - 10) / 2; g.beginPath(); g.moveTo(x + 6, yy); g.quadraticCurveTo(x + cw / 2, yy + 4, x + cw - 6, yy); g.stroke(); }
   }
+  // 地下设备层入口：覆土绿顶的小门房，前面一段往下走的台阶，侧面一排通风百叶
+  { const u = UNDERGROUND;
+    g.fillStyle = 'rgba(92,74,60,0.18)'; roundRect(g, u.x + 4, u.y + 6, u.w, u.h, 6); g.fill();
+    g.fillStyle = '#b9b3a6'; roundRect(g, u.x, u.y, u.w, u.h, 6); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke();
+    g.fillStyle = '#93b874'; roundRect(g, u.x + 4, u.y + 3, u.w - 8, u.h * 0.5, 5); g.fill();
+    g.strokeStyle = '#6f9658'; g.lineWidth = 1.4; for (let x = u.x + 12; x < u.x + u.w - 8; x += 12) { g.beginPath(); g.moveTo(x, u.y + u.h * 0.42); g.quadraticCurveTo(x + 2, u.y + u.h * 0.26, x + 4, u.y + u.h * 0.18); g.stroke(); }
+    const dx = u.x + 10, dy = u.y + u.h * 0.58, dw = 26, dh = u.h * 0.42 - 3;
+    g.fillStyle = '#8a8072'; roundRect(g, dx, dy, dw, dh, 3); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+    g.strokeStyle = 'rgba(255,250,235,0.55)'; g.lineWidth = 1.2; for (let k = 1; k < 4; k++) { const yy = dy + k * dh / 4; g.beginPath(); g.moveTo(dx + 3, yy); g.lineTo(dx + dw - 3, yy); g.stroke(); }
+    g.strokeStyle = 'rgba(92,74,60,0.6)'; g.lineWidth = 1.4; for (let k = 0; k < 4; k++) { const x = u.x + u.w - 32 + k * 7; g.beginPath(); g.moveTo(x, dy + 2); g.lineTo(x, dy + dh - 2); g.stroke(); } }
+  // 摩托停车棚：一面坡的木棚，棚下停着一辆浅蓝的小摩托
+  { const m = MOTO;
+    g.fillStyle = 'rgba(92,74,60,0.16)'; roundRect(g, m.x + 4, m.y + 6, m.w, m.h, 6); g.fill();
+    g.fillStyle = '#ddd2bd'; roundRect(g, m.x, m.y, m.w, m.h, 6); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke();
+    const bx = m.x + m.w * 0.58, by = m.y + m.h * 0.64;
+    g.fillStyle = '#6b5646'; ell(g, bx - 17, by, 6, 4); g.fill(); ell(g, bx + 17, by, 6, 4); g.fill();
+    g.fillStyle = '#9fc3d6'; roundRect(g, bx - 15, by - 5, 30, 10, 5); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = '#7d6a58'; roundRect(g, bx - 6, by - 4, 11, 8, 3); g.fill();
+    g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(bx + 13, by - 8); g.lineTo(bx + 13, by + 8); g.stroke();
+    g.fillStyle = '#a98a64'; roundRect(g, m.x - 2, m.y - 2, m.w + 4, m.h * 0.34, 4); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke();
+    g.strokeStyle = 'rgba(255,240,215,0.35)'; g.lineWidth = 1.4; for (let x = m.x + 8; x < m.x + m.w - 4; x += 10) { g.beginPath(); g.moveTo(x, m.y); g.lineTo(x, m.y + m.h * 0.3); g.stroke(); }
+    g.fillStyle = '#8a6a4c'; for (const px of [m.x + 3, m.x + m.w - 7]) { g.fillRect(px, m.y + m.h - 8, 4, 7); } }
   // 入口：两根门柱
   const n = ENTRANCE;
   for (const dx of [-34, 34]) { g.fillStyle = '#9b7652'; roundRect(g, n.x + dx - 6, n.y - 26, 12, 24, 3); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke(); }
@@ -294,6 +316,8 @@ function paintLabels(g) {
   for (const [t, x, y] of LABELS) plaque(g, t, x, y);
   for (const b of GARDEN) plaque(g, b.name, b.x + b.w / 2, b.y + b.h + 12);
   for (const b of WORKSHOPS) plaque(g, b.name, b.x + b.w / 2, b.y + b.h / 2);
+  plaque(g, '地下设备层', UNDERGROUND.x + UNDERGROUND.w / 2, UNDERGROUND.y + 10);
+  plaque(g, '摩托停车棚', MOTO.x + MOTO.w / 2, MOTO.y + 8);
 }
 
 // ———— 动态层 ————
@@ -490,6 +514,22 @@ Object.assign(SPOT_FX, {
       ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -8); ctx.stroke();
       ctx.fillStyle = '#f2c46d'; ell(ctx, 0, -14, 6, 7); ctx.fill(); ctx.stroke(); ctx.restore();
     }
+  },
+  under: (ctx, b, t, a) => { // 门拉开露出往下的台阶和蓝色指示灯，百叶口冒一点热气
+    const u = UNDERGROUND, dx = u.x + 10, dy = u.y + u.h * 0.58, dw = 26, dh = u.h * 0.42 - 3, o = a * 0.9;
+    ctx.globalAlpha = a; ctx.fillStyle = '#4e5d6b'; roundRect(ctx, dx, dy, dw, dh, 3); ctx.fill();
+    ctx.fillStyle = '#d9cdb6'; for (let k = 0; k < 3; k++) ctx.fillRect(dx + 3, dy + 3 + k * (dh - 4) / 3, dw - 6, 2);
+    for (let k = 0; k < 3; k++) { ctx.globalAlpha = a * (0.4 + 0.6 * ((Math.floor(t * 3) + k) % 3 === 0 ? 1 : 0.2)); ctx.fillStyle = '#8fd0e6'; ctx.fillRect(dx + 4 + k * 7, dy + 2, 5, 2); }
+    ctx.globalAlpha = 1; ctx.fillStyle = '#8a8072'; roundRect(ctx, dx + o * dw, dy, dw * (1 - o) + 0.01, dh, 3); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.2; roundRect(ctx, dx, dy, dw, dh, 3); ctx.stroke();
+    steam(ctx, [u.x + u.w - 26, u.x + u.w - 12], dy - 2, t, a, 20);
+  },
+  moto: (ctx, b, t, a) => { // 车灯亮起一束暖光，车身轻轻晃
+    const m = MOTO, bx = m.x + m.w * 0.58, by = m.y + m.h * 0.64;
+    ctx.globalAlpha = a * (0.55 + 0.2 * Math.sin(t * 6)); ctx.fillStyle = '#ffe2a6';
+    ctx.beginPath(); ctx.moveTo(bx + 15, by - 2); ctx.lineTo(bx + 46, by - 12); ctx.lineTo(bx + 46, by + 10); ctx.lineTo(bx + 15, by + 2); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = a; ctx.fillStyle = '#ffd98a'; ell(ctx, bx + 15, by, 3, 3); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.stroke();
+    ctx.globalAlpha = 1;
   },
   bridge: (ctx, b, t, a) => { // 桥两侧水波 + 木板“咯吱”的小弧线
     const x = b.x + b.w / 2, y = b.y + b.h / 2; rings(ctx, x - 20, y + 6, t, 14, 8, a); rings(ctx, x + 20, y - 4, t + 0.5, 14, 8, a);

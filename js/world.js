@@ -37,6 +37,8 @@ export const WORKSHOPS = [                                         // 东南工�
   { x: 900, y: 654, w: 92, h: 48, name: '竹编木工区' },
   { x: 1012, y: 652, w: 92, h: 52, name: '仓储库' },
 ];
+export const UNDERGROUND = { x: 1030, y: 742, w: 76, h: 42 };  // 地下设备层的入口（设备在地下，管线都埋着）
+export const MOTO = { x: 928, y: 742, w: 84, h: 42 };         // 摩托停车棚
 export const ECO = { x: 1118, y: 664, w: 124, h: 112 };           // 生态处理区（最下风）
 export const ENTRANCE = { x: 866, y: 790 };
 export const BAMBOO = [                                            // 竹丛（实体）
@@ -84,6 +86,8 @@ export const SPOTS = [
   { id: 'chime', name: '风铃', hits: [{ x: DOOR.x + 76, y: HOUSE.y + 88, w: 28, h: 34 }], shape: 'rect', pri: true },
   { id: 'screen', name: '交互屏', hits: [{ x: SCREEN.x - 24, y: SCREEN.y - 26, w: 48, h: 66 }], shape: 'rect', pri: true },
   ...WORKSHOPS.map((b, i) => ({ id: 'ws' + i, name: b.name, hits: [b], shape: 'rect' })),
+  { id: 'under', name: '地下设备层', hits: [UNDERGROUND], shape: 'rect' },
+  { id: 'moto', name: '摩托停车棚', hits: [MOTO], shape: 'rect' },
   ...GARDEN.map((b) => ({ id: b.kind, name: b.name, hits: [b], shape: 'rect' })),
   { id: 'eco', name: '生态处理区', hits: [ECO], shape: 'rect' },
   { id: 'spring', name: '温泉小庭', hits: [box(HOTSPRING, HOTSPRING.r + 10, HOTSPRING.r + 6)], shape: 'ell' },
@@ -122,6 +126,8 @@ BAMBOO.forEach((b) => blockRect(b, 4));
 GARDEN.forEach((g) => blockRect(g, 2));
 WORKSHOPS.forEach((b) => blockRect(b, 4));
 blockRect(ECO, 2);
+blockRect(UNDERGROUND, 3);
+blockRect(MOTO, 3);
 blockRect(KENNEL, 2);
 function segDist(p, a, b) {
   const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
