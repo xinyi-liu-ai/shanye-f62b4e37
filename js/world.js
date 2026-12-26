@@ -39,6 +39,9 @@ export const WORKSHOPS = [                                         // 东南工�
 ];
 export const UNDERGROUND = { x: 1030, y: 742, w: 76, h: 42 };  // 地下设备层的入口（设备在地下，管线都埋着）
 export const MOTO = { x: 928, y: 742, w: 84, h: 42 };         // 摩托停车棚
+export const ECO2 = { x: 1152, y: 566, w: 104, h: 88 };         // 生态处理区北边的小围院：干式厕所 + 分级粪便处理
+export const TOILET = { x: 1160, y: 576, w: 36, h: 44 };         // 干式厕所
+export const BINS = { x: 1203, y: 578, w: 48, h: 58 };           // 分级粪便处理区（三格）
 export const ECO = { x: 1118, y: 664, w: 124, h: 112 };           // 生态处理区（最下风）
 export const ENTRANCE = { x: 866, y: 790 };
 export const BAMBOO = [                                            // 竹丛（实体）
@@ -89,7 +92,9 @@ export const SPOTS = [
   { id: 'under', name: '地下设备层', hits: [UNDERGROUND], shape: 'rect' },
   { id: 'moto', name: '摩托停车棚', hits: [MOTO], shape: 'rect' },
   ...GARDEN.map((b) => ({ id: b.kind, name: b.name, hits: [b], shape: 'rect' })),
-  { id: 'eco', name: '生态处理区', hits: [ECO], shape: 'rect' },
+  { id: 'eco', name: '三级湿地净化带', hits: [ECO], shape: 'rect' },
+  { id: 'toilet', name: '干式厕所', hits: [TOILET], shape: 'rect' },
+  { id: 'bins', name: '粪便处理区', hits: [BINS], shape: 'rect' },
   { id: 'spring', name: '温泉小庭', hits: [box(HOTSPRING, HOTSPRING.r + 10, HOTSPRING.r + 6)], shape: 'ell' },
   { id: 'star', name: '观星台', hits: [box(STARGAZE, STARGAZE.r)], shape: 'ell' },
   { id: 'pond', name: '山泉蓄水池', hits: [box(POND, POND.rx, POND.ry)], shape: 'ell' },
@@ -126,6 +131,7 @@ BAMBOO.forEach((b) => blockRect(b, 4));
 GARDEN.forEach((g) => blockRect(g, 2));
 WORKSHOPS.forEach((b) => blockRect(b, 4));
 blockRect(ECO, 2);
+blockRect(ECO2, 2);
 blockRect(UNDERGROUND, 3);
 blockRect(MOTO, 3);
 blockRect(KENNEL, 2);

@@ -1,5 +1,5 @@
 // 正式画面：代码绘制的绘本风俯视院子。接口与灰盒 render.js 相同。
-import { W, H, HOUSE, DOOR, HOME, SCREEN, CHAIR, STONE, BASKET, GROVE, TREE, STREAM, MUD, GARDEN, BAMBOO, HOTSPRING, STARGAZE, PLAZA, LUNA_HOME, LUNA_POND, KENNEL, PLAY, POND, ORCHARD, WORKSHOPS, SPOTS, UNDERGROUND, MOTO, ECO, ENTRANCE, MOAT, MOAT_POND, BRIDGES, BOUNDARY, moatPoint } from './world.js';
+import { W, H, HOUSE, DOOR, HOME, SCREEN, CHAIR, STONE, BASKET, GROVE, TREE, STREAM, MUD, GARDEN, BAMBOO, HOTSPRING, STARGAZE, PLAZA, LUNA_HOME, LUNA_POND, KENNEL, PLAY, POND, ORCHARD, WORKSHOPS, SPOTS, UNDERGROUND, MOTO, ECO2, TOILET, BINS, ECO, ENTRANCE, MOAT, MOAT_POND, BRIDGES, BOUNDARY, moatPoint } from './world.js';
 
 const INK = '#5c4a3c';
 export const COLORS = {
@@ -242,6 +242,31 @@ function paintWorks(g) {
     g.strokeStyle = i < 2 ? 'rgba(255,255,255,0.6)' : '#6f9658'; g.lineWidth = 1.4;
     for (let k = 0; k < 3; k++) { const yy = y + 6 + k * (chh - 10) / 2; g.beginPath(); g.moveTo(x + 6, yy); g.quadraticCurveTo(x + cw / 2, yy + 4, x + cw - 6, yy); g.stroke(); }
   }
+  // 生态处理区北边的小围院：左边干式厕所，右边三格分级处理（从新到熟，颜色由深变浅，最后一格长出小苗）
+  { const e2 = ECO2;
+    g.fillStyle = '#d3c19c'; roundRect(g, e2.x, e2.y, e2.w, e2.h, 8); g.fill();
+    g.strokeStyle = '#9b7652'; g.lineWidth = 4; roundRect(g, e2.x, e2.y, e2.w, e2.h, 8); g.stroke();
+    g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+    const t = TOILET;
+    g.fillStyle = 'rgba(92,74,60,0.18)'; roundRect(g, t.x + 3, t.y + 5, t.w, t.h, 4); g.fill();
+    g.fillStyle = '#c8a476'; roundRect(g, t.x, t.y + 12, t.w, t.h - 12, 3); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.3; g.stroke();
+    g.fillStyle = '#8f6f50'; g.beginPath(); g.moveTo(t.x - 4, t.y + 16); g.lineTo(t.x + t.w / 2, t.y - 2); g.lineTo(t.x + t.w + 4, t.y + 16); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(255,240,215,0.35)'; g.lineWidth = 1.2; for (let k = 1; k < 3; k++) { g.beginPath(); g.moveTo(t.x + t.w / 2 - k * 6, t.y + 2 + k * 4); g.lineTo(t.x + t.w / 2 + k * 6, t.y + 2 + k * 4); g.stroke(); }
+    const dx = t.x + 9, dy = t.y + 20, dw = 18, dh = t.h - 21;
+    g.fillStyle = '#a8825e'; roundRect(g, dx, dy, dw, dh, 2); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.1; g.stroke();
+    g.fillStyle = '#f3e3b4'; g.beginPath(); g.arc(dx + dw / 2, dy + 6, 3.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#a8825e'; g.beginPath(); g.arc(dx + dw / 2 + 1.8, dy + 5, 3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#9c9488'; g.fillRect(t.x + t.w - 7, t.y + 2, 4, 12); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(t.x + t.w - 7, t.y + 2, 4, 12);
+    const b = BINS, bw = (b.w - 6) / 3, soil = ['#6f513b', '#8a6a4c', '#a88763'];
+    for (let i = 0; i < 3; i++) {
+      const x = b.x + i * (bw + 3);
+      g.fillStyle = '#b58c5e'; roundRect(g, x, b.y, bw, b.h, 3); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = soil[i]; roundRect(g, x + 3, b.y + 4, bw - 6, b.h - 8, 2); g.fill();
+      g.strokeStyle = 'rgba(255,240,215,0.3)'; g.lineWidth = 1; for (let k = 1; k < 4; k++) { const yy = b.y + k * b.h / 4; g.beginPath(); g.moveTo(x + 4, yy); g.lineTo(x + bw - 4, yy); g.stroke(); }
+    }
+    leafSprout(g, b.x + 2 * (bw + 3) + bw / 2, b.y + 14, '#7fae5d'); leafSprout(g, b.x + 2 * (bw + 3) + bw / 2, b.y + 36, '#7fae5d');
+    g.fillStyle = INK; g.font = 'bold 9px "PingFang SC","Microsoft YaHei",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    ['一', '二', '三'].forEach((c, i) => { const x = b.x + i * (bw + 3) + bw / 2; g.fillStyle = 'rgba(255,250,240,0.85)'; roundRect(g, x - 6, b.y + b.h - 13, 12, 11, 3); g.fill(); g.fillStyle = INK; g.fillText(c, x, b.y + b.h - 7); }); }
   // 地下设备层入口：覆土绿顶的小门房，前面一段往下走的台阶，侧面一排通风百叶
   { const u = UNDERGROUND;
     g.fillStyle = 'rgba(92,74,60,0.18)'; roundRect(g, u.x + 4, u.y + 6, u.w, u.h, 6); g.fill();
@@ -318,6 +343,8 @@ function paintLabels(g) {
   for (const b of WORKSHOPS) plaque(g, b.name, b.x + b.w / 2, b.y + b.h / 2);
   plaque(g, '地下设备层', UNDERGROUND.x + UNDERGROUND.w / 2, UNDERGROUND.y + 10);
   plaque(g, '摩托停车棚', MOTO.x + MOTO.w / 2, MOTO.y + 8);
+  plaque(g, '干式厕所', TOILET.x + TOILET.w / 2 + 4, ECO2.y - 12);
+  plaque(g, '粪便处理区', ECO2.x + ECO2.w / 2 + 8, ECO2.y + ECO2.h + 2);
 }
 
 // ———— 动态层 ————
@@ -514,6 +541,17 @@ Object.assign(SPOT_FX, {
       ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -8); ctx.stroke();
       ctx.fillStyle = '#f2c46d'; ell(ctx, 0, -14, 6, 7); ctx.fill(); ctx.stroke(); ctx.restore();
     }
+  },
+  toilet: (ctx, b, t, a) => { // 屋顶排气管冒一缕气，月亮窗亮起暖光
+    const tt = TOILET; steam(ctx, [tt.x + tt.w - 5], tt.y, t, a, 22);
+    ctx.globalAlpha = a * (0.6 + 0.3 * Math.sin(t * 4)); ctx.fillStyle = '#ffe2a6'; ctx.beginPath(); ctx.arc(tt.x + 18, tt.y + 26, 5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  },
+  bins: (ctx, b, t, a) => { // 前两格在发酵冒热气，第三格的小苗晃一晃
+    const bw = (BINS.w - 6) / 3; steam(ctx, [BINS.x + bw / 2, BINS.x + bw * 1.5 + 3], BINS.y + 8, t, a, 24);
+    const x = BINS.x + 2 * (bw + 3) + bw / 2, sw = Math.sin(t * 5) * 0.4;
+    ctx.globalAlpha = a; ctx.fillStyle = '#93c46e';
+    for (const yy of [BINS.y + 14, BINS.y + 36]) { ell(ctx, x - 4, yy - 2, 5.5, 2.8, -0.6 + sw); ctx.fill(); ell(ctx, x + 4, yy - 2, 5.5, 2.8, 0.6 + sw); ctx.fill(); }
+    ctx.globalAlpha = 1;
   },
   under: (ctx, b, t, a) => { // 门拉开露出往下的台阶和蓝色指示灯，百叶口冒一点热气
     const u = UNDERGROUND, dx = u.x + 10, dy = u.y + u.h * 0.58, dw = 26, dh = u.h * 0.42 - 3, o = a * 0.9;
