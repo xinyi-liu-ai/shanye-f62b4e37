@@ -1,5 +1,5 @@
 // 正式画面：代码绘制的绘本风俯视院子。接口与灰盒 render.js 相同。
-import { W, H, HOUSE, DOOR, HOME, SCREEN, CHAIR, STONE, BASKET, GROVE, TREE, STREAM, MUD, GARDEN, BAMBOO, HOTSPRING, STARGAZE, PLAZA, LUNA_HOME, LUNA_POND, KENNEL, PLAY, POND, ORCHARD, WORKSHOPS, SPOTS, UNDERGROUND, MOTO, ECO2, TOILET, BINS, ECO, ENTRANCE, MOAT, MOAT_POND, BRIDGES, BOUNDARY, moatPoint } from './world.js';
+import { W, H, HOUSE, DOOR, HOME, SCREEN, CHAIR, STONE, BASKET, GROVE, TREE, STREAM, MUD, GARDEN, BAMBOO, HOTSPRING, STARGAZE, PLAZA, LUNA_HOME, LUNA_POND, KENNEL, PLAY, POND, ORCHARD, WORKSHOPS, SPOTS, UNDERGROUND, MOTO, ECO2, TOILET, BINS, COLLECT, ECO, ENTRANCE, MOAT, MOAT_POND, BRIDGES, BOUNDARY, moatPoint } from './world.js';
 
 const INK = '#5c4a3c';
 export const COLORS = {
@@ -266,7 +266,21 @@ function paintWorks(g) {
     }
     leafSprout(g, b.x + 2 * (bw + 3) + bw / 2, b.y + 14, '#7fae5d'); leafSprout(g, b.x + 2 * (bw + 3) + bw / 2, b.y + 36, '#7fae5d');
     g.fillStyle = INK; g.font = 'bold 9px "PingFang SC","Microsoft YaHei",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    ['一', '二', '三'].forEach((c, i) => { const x = b.x + i * (bw + 3) + bw / 2; g.fillStyle = 'rgba(255,250,240,0.85)'; roundRect(g, x - 6, b.y + b.h - 13, 12, 11, 3); g.fill(); g.fillStyle = INK; g.fillText(c, x, b.y + b.h - 7); }); }
+    ['一', '二', '三'].forEach((c, i) => { const x = b.x + i * (bw + 3) + bw / 2; g.fillStyle = 'rgba(255,250,240,0.85)'; roundRect(g, x - 6, b.y + b.h - 13, 12, 11, 3); g.fill(); g.fillStyle = INK; g.fillText(c, x, b.y + b.h - 7); });
+    // 渗尿导流汇集区：厕所底下一条加盖的石沟，拐到加盖的圆形汇集池，池子再用一根管子通到南边的湿地
+    const c = COLLECT, sx = TOILET.x + TOILET.w / 2, cy0 = c.y + c.h / 2 + 4, px = c.x + c.w - 26;
+    g.fillStyle = '#cfc6b4'; roundRect(g, c.x, c.y, c.w, c.h, 6); g.fill(); g.strokeStyle = 'rgba(92,74,60,0.45)'; g.lineWidth = 1; g.stroke();
+    g.strokeStyle = '#a79d8b'; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(sx, TOILET.y + TOILET.h - 2); g.lineTo(sx, cy0); g.lineTo(px - 14, cy0); g.stroke();
+    g.strokeStyle = '#d9d1c1'; g.lineWidth = 5; g.stroke();
+    g.strokeStyle = 'rgba(92,74,60,0.45)'; g.lineWidth = 1; for (let x = sx + 10; x < px - 16; x += 9) { g.beginPath(); g.moveTo(x, cy0 - 3); g.lineTo(x, cy0 + 3); g.stroke(); }
+    for (let y = TOILET.y + TOILET.h + 6; y < cy0 - 4; y += 9) { g.beginPath(); g.moveTo(sx - 3, y); g.lineTo(sx + 3, y); g.stroke(); }
+    g.strokeStyle = '#9c9488'; g.lineWidth = 4; g.beginPath(); g.moveTo(px, cy0 + 12); g.lineTo(px, ECO.y + 4); g.stroke();
+    g.fillStyle = '#b9b3a6'; g.beginPath(); g.arc(px, cy0, 15, 0, Math.PI * 2); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4; g.stroke();
+    g.fillStyle = '#a8825e'; g.beginPath(); g.arc(px, cy0, 11, 0, Math.PI * 2); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.1; g.stroke();
+    g.strokeStyle = 'rgba(255,240,215,0.45)'; g.lineWidth = 1.2; for (const dx of [-5, 0, 5]) { g.beginPath(); g.moveTo(px + dx, cy0 - 9); g.lineTo(px + dx, cy0 + 9); g.stroke(); }
+    g.fillStyle = '#7d6a58'; roundRect(g, px - 4, cy0 - 2, 8, 4, 2); g.fill();
+    g.lineCap = 'butt'; g.lineJoin = 'miter'; }
   // 地下设备层入口：覆土绿顶的小门房，前面一段往下走的台阶，侧面一排通风百叶
   { const u = UNDERGROUND;
     g.fillStyle = 'rgba(92,74,60,0.18)'; roundRect(g, u.x + 4, u.y + 6, u.w, u.h, 6); g.fill();
@@ -343,8 +357,9 @@ function paintLabels(g) {
   for (const b of WORKSHOPS) plaque(g, b.name, b.x + b.w / 2, b.y + b.h / 2);
   plaque(g, '地下设备层', UNDERGROUND.x + UNDERGROUND.w / 2, UNDERGROUND.y + 10);
   plaque(g, '摩托停车棚', MOTO.x + MOTO.w / 2, MOTO.y + 8);
-  plaque(g, '干式厕所', TOILET.x + TOILET.w / 2 + 4, ECO2.y - 12);
-  plaque(g, '粪便处理区', ECO2.x + ECO2.w / 2 + 8, ECO2.y + ECO2.h + 2);
+  plaque(g, '干式厕所', TOILET.x + TOILET.w / 2 + 2, ECO2.y - 12);
+  plaque(g, '粪便处理区', BINS.x + BINS.w / 2 + 8, ECO2.y - 32);
+  plaque(g, '渗尿导流汇集区', ECO2.x + ECO2.w / 2 + 4, ECO2.y + ECO2.h + 2);
 }
 
 // ———— 动态层 ————
@@ -545,6 +560,20 @@ Object.assign(SPOT_FX, {
   toilet: (ctx, b, t, a) => { // 屋顶排气管冒一缕气，月亮窗亮起暖光
     const tt = TOILET; steam(ctx, [tt.x + tt.w - 5], tt.y, t, a, 22);
     ctx.globalAlpha = a * (0.6 + 0.3 * Math.sin(t * 4)); ctx.fillStyle = '#ffe2a6'; ctx.beginPath(); ctx.arc(tt.x + 18, tt.y + 26, 5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  },
+  collect: (ctx, b, t, a) => { // 沟里一串小箭头顺着流向走，汇集池盖上的小指示条一格格亮
+    const sx = TOILET.x + TOILET.w / 2, cy0 = COLLECT.y + COLLECT.h / 2 + 4, px = COLLECT.x + COLLECT.w - 26;
+    const pts = [[sx, TOILET.y + TOILET.h + 2], [sx, cy0], [px - 14, cy0]], L1 = cy0 - pts[0][1], L2 = px - 14 - sx, L = L1 + L2;
+    ctx.strokeStyle = '#7fb0c6'; ctx.lineWidth = 1.8;
+    for (let j = 0; j < 4; j++) {
+      const d = ((t * 22 + j * L / 4) % L), down = d < L1, x = down ? sx : sx + (d - L1), y = down ? pts[0][1] + d : cy0;
+      ctx.globalAlpha = a; ctx.beginPath();
+      if (down) { ctx.moveTo(x - 3, y - 2); ctx.lineTo(x, y + 1); ctx.lineTo(x + 3, y - 2); } else { ctx.moveTo(x - 2, y - 3); ctx.lineTo(x + 1, y); ctx.lineTo(x - 2, y + 3); }
+      ctx.stroke();
+    }
+    const lv = Math.floor(t * 2) % 4;
+    for (let k = 0; k < 3; k++) { ctx.globalAlpha = a * (k < lv ? 1 : 0.25); ctx.fillStyle = '#8fd0e6'; ctx.fillRect(px - 7 + k * 5, cy0 + 4, 4, 2.5); }
+    ctx.globalAlpha = 1;
   },
   bins: (ctx, b, t, a) => { // 前两格在发酵冒热气，第三格的小苗晃一晃
     const bw = (BINS.w - 6) / 3; steam(ctx, [BINS.x + bw / 2, BINS.x + bw * 1.5 + 3], BINS.y + 8, t, a, 24);

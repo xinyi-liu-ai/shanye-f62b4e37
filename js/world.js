@@ -39,9 +39,10 @@ export const WORKSHOPS = [                                         // 东南工�
 ];
 export const UNDERGROUND = { x: 1030, y: 742, w: 76, h: 42 };  // 地下设备层的入口（设备在地下，管线都埋着）
 export const MOTO = { x: 928, y: 742, w: 84, h: 42 };         // 摩托停车棚
-export const ECO2 = { x: 1152, y: 566, w: 104, h: 88 };         // 生态处理区北边的小围院：干式厕所 + 分级粪便处理
-export const TOILET = { x: 1160, y: 576, w: 36, h: 44 };         // 干式厕所
-export const BINS = { x: 1203, y: 578, w: 48, h: 58 };           // 分级粪便处理区（三格）
+export const ECO2 = { x: 1152, y: 530, w: 104, h: 124 };        // 生态处理区北边的小围院：干式厕所、分级粪便处理、渗尿导流汇集
+export const TOILET = { x: 1160, y: 540, w: 36, h: 44 };         // 干式厕所
+export const BINS = { x: 1203, y: 542, w: 48, h: 56 };           // 分级粪便处理区（三格）
+export const COLLECT = { x: 1158, y: 600, w: 92, h: 48 };        // 渗尿导流汇集区：导流沟 + 加盖的汇集池，出水去湿地
 export const ECO = { x: 1118, y: 664, w: 124, h: 112 };           // 生态处理区（最下风）
 export const ENTRANCE = { x: 866, y: 790 };
 export const BAMBOO = [                                            // 竹丛（实体）
@@ -95,6 +96,7 @@ export const SPOTS = [
   { id: 'eco', name: '三级湿地净化带', hits: [ECO], shape: 'rect' },
   { id: 'toilet', name: '干式厕所', hits: [TOILET], shape: 'rect' },
   { id: 'bins', name: '粪便处理区', hits: [BINS], shape: 'rect' },
+  { id: 'collect', name: '渗尿导流汇集区', hits: [COLLECT], shape: 'rect', at: { x: 1140, y: 642 } }, // at：固定站位（围院西边栅栏外）
   { id: 'spring', name: '温泉小庭', hits: [box(HOTSPRING, HOTSPRING.r + 10, HOTSPRING.r + 6)], shape: 'ell' },
   { id: 'star', name: '观星台', hits: [box(STARGAZE, STARGAZE.r)], shape: 'ell' },
   { id: 'pond', name: '山泉蓄水池', hits: [box(POND, POND.rx, POND.ry)], shape: 'ell' },

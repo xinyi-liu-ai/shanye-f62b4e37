@@ -63,6 +63,7 @@ const SPOT_LINES = {
   coco: ['Coco 的小屋，门口堆着她叼回来的树枝。', '小屋里全是萨摩耶的白毛。'],
   gate: ['门口的路一直通到山下。', '今天谁也不出门，下午要下雨。'],
   toilet: ['干式厕所，不用水，撒一勺木屑就好。', '一点也不臭，木屑和竹炭都管用。'],
+  collect: ['尿液单独导流到这个池子里，兑了水就是好肥料。', '汇集池盖得严严实实，一点味道都没有。'],
   bins: ['分三格慢慢发酵，最后一格已经变回土了。', '处理好的肥，只给果树和竹子用。'],
   under: ['地下是水电和网络的设备，管线都埋在土里。', '机器嗡嗡地转，屋里的电脑就靠它们。'],
   moto: ['摩托车擦得干干净净，下山就靠它。', '今天不骑了，下午要下雨。'],
@@ -72,8 +73,9 @@ const SPOT_LINES = {
 const spotSeen = {};
 let spotActive = -1, spotHit = 0, spotT = 0;
 const isSpot = (k) => typeof k === 'string' && k.startsWith('spot:');
-function spotApproach(b, from, stand) {
+function spotApproach(b, from, stand, at) {
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  if (at && !isBlocked(at) && (dist(from, at) < 8 || findPath(from, at))) return at;
   if (stand && !isBlocked({ x: cx, y: cy }) && (dist(from, { x: cx, y: cy }) < 8 || findPath(from, { x: cx, y: cy }))) return { x: cx, y: cy };
   for (const m of [16, 30, 44]) { // 设施在围院里时，往外多站一点
     const cands = [{ x: cx, y: b.y + b.h + m }, { x: cx, y: b.y - m }, { x: b.x - m, y: cy }, { x: b.x + b.w + m, y: cy },
@@ -377,7 +379,7 @@ function approachPoint(e) {
 }
 function walkToTarget(who) {
   if (isSpot(who)) {
-    const [, i, h] = who.split(':').map(Number), q = spotApproach(SPOTS[i].hits[h], E.vivi, SPOTS[i].stand);
+    const [, i, h] = who.split(':').map(Number), q = spotApproach(SPOTS[i].hits[h], E.vivi, SPOTS[i].stand, SPOTS[i].at);
     if (!q) return;
     if (dist(E.vivi, q) < 24) { E.vivi.path = []; pending = null; visitSpot(i, h); return; }
     moveTo(E.vivi, q); pending = who; return;
