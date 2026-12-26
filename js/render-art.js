@@ -1,5 +1,5 @@
 // 正式画面：代码绘制的绘本风俯视院子。接口与灰盒 render.js 相同。
-import { W, H, HOUSE, DOOR, HOME, SCREEN, CHAIR, STONE, BASKET, GROVE, TREE, STREAM, MUD, GARDEN, BAMBOO, HOTSPRING, STARGAZE, PLAZA, LUNA_HOME, LUNA_POND, KENNEL, PLAY, POND, ORCHARD, WORKSHOPS, SPOTS, UNDERGROUND, MOTO, ECO2, TOILET, BINS, COLLECT, ECO, ENTRANCE, MOAT, MOAT_POND, BRIDGES, BOUNDARY, moatPoint } from './world.js';
+import { W, H, HOUSE, DOOR, HOME, SCREEN, CHAIR, STONE, BASKET, GROVE, TREE, STREAM, MUD, GARDEN, BAMBOO, HOTSPRING, STARGAZE, PLAZA, LUNA_HOME, LUNA_POND, KENNEL, TURTLE, PLAY, POND, ORCHARD, WORKSHOPS, SPOTS, UNDERGROUND, MOTO, ECO2, TOILET, BINS, COLLECT, ECO, ENTRANCE, MOAT, MOAT_POND, BRIDGES, BOUNDARY, moatPoint } from './world.js';
 
 const INK = '#5c4a3c';
 export const COLORS = {
@@ -80,6 +80,7 @@ const ROADS = [
   [[738, 440], [860, 470], [940, 488]],
   [[640, 504], [640, 610], [760, 716], [866, 792]],
   [[640, 610], [470, 600], [280, 584], [140, 576]],
+  [[140, 576], [134, 542]],
   [[720, 515], [810, 566], [880, 610], [880, 720], [1110, 720]],
   [[640, 610], [560, 682]],
 ];
@@ -185,6 +186,27 @@ function paintHomes(g) {
   g.fillStyle = '#e3cfa6'; roundRect(g, k.x, k.y + 14, k.w, k.h - 14, 4); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke();
   g.fillStyle = '#9b7652'; g.beginPath(); g.moveTo(k.x - 6, k.y + 18); g.lineTo(k.x + k.w / 2, k.y - 6); g.lineTo(k.x + k.w + 6, k.y + 18); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = '#8a6a4c'; roundRect(g, k.x + k.w / 2 - 9, k.y + k.h - 18, 18, 18, 8); g.fill();
+  // Morning 龟庭：矮木栏围起的一块沙地，一角浅水池，中间一块晒背的平石，靠里一个半截木头搭的小窝
+  { const t = TURTLE;
+    g.fillStyle = 'rgba(92,74,60,0.14)'; roundRect(g, t.x + 4, t.y + 6, t.w, t.h, 16); g.fill();
+    g.fillStyle = '#e6d3a8'; roundRect(g, t.x, t.y, t.w, t.h, 16); g.fill();
+    g.strokeStyle = '#9b7652'; g.lineWidth = 5; roundRect(g, t.x, t.y, t.w, t.h, 16); g.stroke();
+    g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = '#b8cf8e'; ell(g, t.x + 26, t.y + 24, 20, 12, -0.3); g.fill();
+    waterBlob(g, t.x + 30, t.y + t.h - 26, 24, 15);
+    g.fillStyle = '#8fbf6e'; ell(g, t.x + 22, t.y + t.h - 28, 5, 3.4, 0.4); g.fill(); g.strokeStyle = 'rgba(92,74,60,0.5)'; g.lineWidth = 0.8; g.stroke();
+    g.fillStyle = 'rgba(92,74,60,0.18)'; ell(g, t.x + 68, t.y + 54, 22, 9); g.fill();
+    g.fillStyle = '#c8c5ba'; g.beginPath(); g.moveTo(t.x + 48, t.y + 46); g.quadraticCurveTo(t.x + 54, t.y + 34, t.x + 70, t.y + 35);
+    g.quadraticCurveTo(t.x + 88, t.y + 36, t.x + 88, t.y + 46); g.quadraticCurveTo(t.x + 80, t.y + 56, t.x + 66, t.y + 55); g.quadraticCurveTo(t.x + 50, t.y + 54, t.x + 48, t.y + 46); g.closePath(); g.fill();
+    g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(t.x + 56, t.y + 42); g.quadraticCurveTo(t.x + 64, t.y + 38, t.x + 74, t.y + 40); g.stroke();
+    const hx = t.x + t.w - 30, hy = t.y + 20;
+    g.fillStyle = '#9b7652'; roundRect(g, hx - 18, hy - 10, 36, 22, 10); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.3; g.stroke();
+    g.fillStyle = '#5f4a3a'; ell(g, hx, hy + 6, 9, 6); g.fill();
+    g.strokeStyle = 'rgba(255,240,215,0.35)'; g.lineWidth = 1.1; for (const dx of [-11, 11]) { g.beginPath(); g.moveTo(hx + dx, hy - 7); g.lineTo(hx + dx, hy + 9); g.stroke(); }
+    g.strokeStyle = '#7fae5d'; g.lineWidth = 1.6; g.lineCap = 'round';
+    for (const [x, y] of [[t.x + 100, t.y + 70], [t.x + 106, t.y + 76], [t.x + 54, t.y + 80]]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x - 2, y - 7); g.moveTo(x + 2, y); g.lineTo(x + 4, y - 6); g.stroke(); }
+    g.lineCap = 'butt'; }
   // 公共丰容活动区：攀爬架和平衡木
   g.fillStyle = 'rgba(214,190,140,0.5)'; roundRect(g, PLAY.x - 70, PLAY.y - 34, 140, 66, 22); g.fill();
   g.strokeStyle = '#9b7652'; g.lineWidth = 4; g.lineCap = 'round';
@@ -341,7 +363,7 @@ const LABELS = [
   ['主屋', HOUSE.x + HOUSE.w / 2, HOUSE.y + 26], ['温泉小庭', HOTSPRING.x, HOTSPRING.y + 50], ['观星台', STARGAZE.x, STARGAZE.y + 50],
   ['青石练功坪', STONE.x, STONE.y + 40], ['静竹林', 880, 128], ['中央庭院', PLAZA.x, PLAZA.y + 82],
   ['Luna 象居', LUNA_HOME.x, LUNA_HOME.y - 82], ['Momo 熊猫居', CHAIR.x + 66, CHAIR.y - 64], ['Niki 羊驼庭院', 1082, 382],
-  ['Tony 野猪坡地', MUD.x, MUD.y - 58], ['Coco 前檐区', KENNEL.x + KENNEL.w / 2, KENNEL.y + KENNEL.h + 16], ['公共丰容区', PLAY.x, PLAY.y + 46],
+  ['Tony 野猪坡地', MUD.x, MUD.y - 58], ['Coco 前檐区', KENNEL.x + KENNEL.w / 2, KENNEL.y + KENNEL.h + 16], ['Morning 龟庭', TURTLE.x + TURTLE.w / 2, TURTLE.y - 8], ['公共丰容区', PLAY.x, PLAY.y + 46],
   ['果木林', 486, 640], ['山泉蓄水池', POND.x, POND.y + 2], ['生态处理区', ECO.x + ECO.w / 2, ECO.y + 13], ['入口', ENTRANCE.x, ENTRANCE.y - 8],
 ];
 function plaque(g, text, x, y) {
@@ -556,6 +578,14 @@ Object.assign(SPOT_FX, {
       ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -8); ctx.stroke();
       ctx.fillStyle = '#f2c46d'; ell(ctx, 0, -14, 6, 7); ctx.fill(); ctx.stroke(); ctx.restore();
     }
+  },
+  turtle: (ctx, b, t, a) => { // 浅池起波纹，晒背石上一闪一闪的阳光，小窝门口冒出一片新叶
+    const tt = TURTLE; rings(ctx, tt.x + 30, tt.y + tt.h - 26, t, 18, 11, a);
+    ctx.globalAlpha = a * (0.6 + 0.4 * Math.sin(t * 5)); ctx.fillStyle = '#fff6d8'; star4(ctx, tt.x + 80, tt.y + 38, 6); ctx.fill();
+    ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(255,214,140,0.9)'; ctx.lineWidth = 1.6;
+    for (let j = 0; j < 3; j++) { const ang = -Math.PI / 2 + (j - 1) * 0.5, r0 = 26, r1 = 32 + Math.sin(t * 4 + j) * 2;
+      ctx.beginPath(); ctx.moveTo(tt.x + 68 + Math.cos(ang) * r0, tt.y + 45 + Math.sin(ang) * r0); ctx.lineTo(tt.x + 68 + Math.cos(ang) * r1, tt.y + 45 + Math.sin(ang) * r1); ctx.stroke(); }
+    ctx.globalAlpha = 1;
   },
   toilet: (ctx, b, t, a) => { // 屋顶排气管冒一缕气，月亮窗亮起暖光
     const tt = TOILET; steam(ctx, [tt.x + tt.w - 5], tt.y, t, a, 22);

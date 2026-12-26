@@ -18,6 +18,7 @@ export const GROVE = { x: 990, y: 96 };                           // 静竹林�
 export const BASKET = { x: 700, y: 452 };                         // 苹果筐
 export const LUNA_HOME = { x: 236, y: 330 };                      // Luna 象居
 export const LUNA_POND = { x: 170, y: 392, r: 26 };
+export const TURTLE = { x: 70, y: 442, w: 122, h: 96 };            // Morning 龟庭（内宅：晚上和坏天气时住；白天她去青石上晒太阳）
 export const KENNEL = { x: 214, y: 486, w: 58, h: 44 };           // Coco 前檐区的小屋
 export const PLAY = { x: 400, y: 560 };                           // 公共丰容活动区
 export const MEADOW = [{ x: 1010, y: 330 }, { x: 1124, y: 236 }]; // Niki 羊驼庭院的两处站位
@@ -108,6 +109,7 @@ export const SPOTS = [
   { id: 'momo', name: 'Momo 熊猫居', hits: [{ x: CHAIR.x + 34, y: CHAIR.y - 52, w: 64, h: 40 }], shape: 'rect' },
   { id: 'niki', name: 'Niki 羊驼庭院', hits: [box({ x: 1068, y: 292 }, 70, 44), { x: 1032, y: 372, w: 100, h: 20 }], shape: 'ell' },
   { id: 'tony', name: 'Tony 野猪坡地', hits: [box(MUD, MUD.rx, MUD.ry)], shape: 'ell' },
+  { id: 'turtle', name: 'Morning 龟庭', hits: [TURTLE], shape: 'rect' },
   { id: 'coco', name: 'Coco 前檐区', hits: [{ x: KENNEL.x - 6, y: KENNEL.y - 6, w: KENNEL.w + 12, h: KENNEL.h + 6 }], shape: 'rect' },
   { id: 'gate', name: '入口', hits: [{ x: ENTRANCE.x - 46, y: ENTRANCE.y - 30, w: 92, h: 30 }], shape: 'rect' },
   { id: 'bridge', name: '木桥', hits: BRIDGES.map((b) => box(b, 18)), shape: 'ell', stand: true }, // stand：Vivi 直接走上桥
@@ -137,6 +139,7 @@ blockRect(ECO2, 2);
 blockRect(UNDERGROUND, 3);
 blockRect(MOTO, 3);
 blockRect(KENNEL, 2);
+blockRect(TURTLE, 2);
 function segDist(p, a, b) {
   const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
   const t = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / l2));
