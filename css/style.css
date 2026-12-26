@@ -101,3 +101,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #e9dcc2; col
   .map-side { width: auto; flex: 1; }
   .map-head h2 { font-size: 18px; } .map-head h2 span { font-size: 15px; }
 }
+/* 手机横屏：屏幕矮，标题压成一行，地图按 16:10 占满高度，右边明细用剩下的宽度 */
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .map { padding: 4px calc(4px + env(safe-area-inset-right)) 4px calc(4px + env(safe-area-inset-left)); }
+  .map-card { border-radius: 12px; }
+  .map-head { align-items: center; padding: 4px 10px; }
+  .map-head > div { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+  .map-head h2 { font-size: 16px; white-space: nowrap; } .map-head h2 span { font-size: 13px; }
+  .map-head p { margin: 0; font-size: 11px; }
+  .map-close { font-size: 13px; padding: 3px 12px; }
+  .map-body { padding: 4px; gap: 6px; }
+  .map-canvas { flex: 0 1 auto; aspect-ratio: 1280 / 800; }
+  .map-side { width: auto; flex: 1 1 0; min-width: 190px; gap: 6px; }
+  .map-box { padding: 6px 8px; font-size: 12px; }
+  .map-box h3 { font-size: 13px; margin-bottom: 4px; }
+  .zitems button { font-size: 11px; padding: 2px 7px; }
+}
